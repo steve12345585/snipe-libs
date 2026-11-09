@@ -146,10 +146,17 @@ impl StartupPrompt {
                                 ui.label(RichText::new(t("Downloading and installing update…", &[])).size(12.0).color(text_primary));
                             });
                         } else {
-                            let desc = t(
-                                "{app} {version} is available with the latest features and bug fixes.",
-                                &[("app", self.app.name), ("version", &version)],
-                            );
+                            let desc = if cfg!(all(target_os = "linux", target_arch = "x86")) {
+                                t(
+                                    "{app} {version} is out for 64-bit — you have {current}. 32-bit updates arrive via the OS package channel: run sudo apt update && sudo apt upgrade.",
+                                    &[("app", self.app.name), ("version", &version), ("current", &self.running_version)],
+                                )
+                            } else {
+                                t(
+                                    "{app} {version} is available with the latest features and bug fixes.",
+                                    &[("app", self.app.name), ("version", &version)],
+                                )
+                            };
                             ui.label(RichText::new(desc).size(12.5).color(text_muted));
                         }
 
@@ -190,7 +197,9 @@ impl StartupPrompt {
                                         response = StartupPromptResponse::Later;
                                     }
                                 } else {
-                                    if self.is_self_updating {
+                                    if cfg!(all(target_os = "linux", target_arch = "x86")) {
+                                        // i386 updates ship through apt; no downloadable build to offer.
+                                    } else if self.is_self_updating {
                                         let update_btn = egui::Button::new(
                                             RichText::new(button(t, "Update and Restart")).size(10.5).strong().monospace().color(on_fill),
                                         )

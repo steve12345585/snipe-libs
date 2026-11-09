@@ -53,11 +53,6 @@ pub use dialog::{CheckResultDialog, CheckResultResponse, StartupPrompt, StartupP
 
 /// Checks for an update against GitHub releases for the given app.
 pub fn check_for_update(app: &App, http: &Http, current_version: &str) -> Result<Option<Release>, String> {
-    // i386 Linux ships through the OS package channel (apt); upstream's amd64 releases
-    // are never installable here, so the check can only lie. Local i686 build lane.
-    if cfg!(all(target_os = "linux", target_arch = "x86")) {
-        return Ok(None);
-    }
     let version = self_update::current_version(app, current_version).map(|v| v.to_string());
     let current_version = version.as_deref().unwrap_or(current_version);
     let url = format!("https://api.github.com/repos/{}/releases?per_page=30", app.repo);
