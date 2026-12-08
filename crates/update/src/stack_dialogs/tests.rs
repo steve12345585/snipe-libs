@@ -21,3 +21,15 @@ fn checks_off_shows_the_off_state_over_a_held_release() {
     assert!(dialog.answerable(CheckChoice::Close));
     assert_eq!(dialog.confirm(&Context::default()), Some(CheckChoice::Close));
 }
+
+/// A 32-bit Linux install sees the release but is sent to the OS package channel, not to a 64-bit download.
+#[trial]
+fn linux_i686_available_release_does_not_offer_a_download() {
+    let mut dialog = UpdateCheckDialog::new("1.0.0").with_self_updating(true);
+    dialog.set_available(Some(release()));
+    assert_eq!(dialog.offered_for_platform(true, true), vec![(CheckChoice::Close, DialogRole::Accept), (CheckChoice::CheckAgain, DialogRole::Other)]);
+    assert_eq!(
+        dialog.offered_for_platform(true, false),
+        vec![(CheckChoice::Update, DialogRole::Accept), (CheckChoice::CheckAgain, DialogRole::Other)]
+    );
+}

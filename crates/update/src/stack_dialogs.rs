@@ -30,6 +30,7 @@ pub(crate) mod tests;
 
 const PROMPT_KEY: &str = "updateDialog.prompt";
 const CHECK_KEY: &str = "updateDialog.check";
+const LINUX_I686: bool = cfg!(all(target_os = "linux", target_arch = "x86"));
 
 /// The largest icon the dialogs decode, a side; app icons are 128 px.
 const ICON_MAX_SIDE: u32 = 1024;
@@ -41,6 +42,8 @@ craft_ui::words! {
         available_title: "updateDialog.availableTitle" = "Update available";
         /// The head's version line already names the running version, so the message names only the new one.
         available_message: template "updateDialog.availableWithFixes" = "{app} {version} is available with the latest features and bug fixes.";
+        /// The release message on 32-bit Linux, where downstream updates arrive through apt rather than a downloadable 64-bit build.
+        available_linux_i686: template "updateDialog.availableLinuxI686" = "{app} {version} is out for 64-bit — you have {current}. 32-bit updates arrive through the OS package channel: run sudo apt update && sudo apt upgrade.";
         update_and_restart: "updateDialog.updateAndRestart" = "Update and Restart";
         /// The prompt's and the check dialog's button once an update is ready and waits for the app to close.
         restart_to_update: "updateDialog.restartToUpdate" = "Restart to Update";
@@ -264,12 +267,18 @@ impl UpdatePromptDialog {
         let words = env.words::<UpdateWords>();
         let subject = Subject::of(&env);
         let version = self.release.version_label();
-        let message = words.available_message.fill(&[("app", subject.name), ("version", &version)]);
+        let message = if LINUX_I686 {
+            words.available_linux_i686.fill(&[("app", subject.name), ("version", &version), ("current", &self.running_version)])
+        } else {
+            words.available_message.fill(&[("app", subject.name), ("version", &version)])
+        };
         let version_line = words.version_line.fill(&[("running", &self.running_version), ("version", &version)]);
         let enabled = !self.installing && !self.saving;
         let mut choices = Vec::new();
         let mut buttons = Vec::new();
-        if self.self_updating || self.ready {
+        if LINUX_I686 {
+            // i386 updates ship through apt; there is no downloadable or self-updating build to offer.
+        } else if self.self_updating || self.ready {
             let label = if self.offer_save {
                 words.save_and_update.clone()
             } else if self.ready {
@@ -481,7 +490,15 @@ impl UpdateCheckDialog {
 
     /// The choices the current state offers with their roles, the default first.
     fn offered(&self, self_updating: bool) -> Vec<(CheckChoice, DialogRole)> {
+        self.offered_for_platform(self_updating, LINUX_I686)
+    }
+
+    /// The choices for an explicit platform pair, so the i686 policy is testable off that target.
+    fn offered_for_platform(&self, self_updating: bool, linux_i686: bool) -> Vec<(CheckChoice, DialogRole)> {
         if self.shown_release().is_some() {
+            if linux_i686 {
+                return vec![(CheckChoice::Close, DialogRole::Accept), (CheckChoice::CheckAgain, DialogRole::Other)];
+            }
             let install = if self_updating { CheckChoice::Update } else { CheckChoice::Download };
             return vec![(install, DialogRole::Accept), (CheckChoice::CheckAgain, DialogRole::Other)];
         }
@@ -553,7 +570,11 @@ impl UpdateCheckDialog {
                     if installing {
                         busy(ui, &installing_label);
                     } else {
-                        let text = words.available_message.fill(&[("app", subject.name), ("version", version)]);
+                        let text = if LINUX_I686 {
+                            words.available_linux_i686.fill(&[("app", subject.name), ("version", version), ("current", running)])
+                        } else {
+                            words.available_message.fill(&[("app", subject.name), ("version", version)])
+                        };
                         Text::new(text).show(ui);
                     }
                     if let Some(url) = &notes {

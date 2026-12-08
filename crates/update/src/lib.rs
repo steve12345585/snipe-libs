@@ -94,11 +94,6 @@ impl From<&str> for CheckError {
 ///
 /// Returns an error when the GitHub fallback does not find the repository (renamed, deleted or private).
 pub fn check_for_update(app: &App, http: &Http, current_version: &str) -> Result<Option<Release>, CheckError> {
-    // i386 Linux ships through the OS package channel (apt); upstream's amd64 releases
-    // are never installable here, so the check can only lie. Local i686 build lane.
-    if cfg!(all(target_os = "linux", target_arch = "x86")) {
-        return Ok(None);
-    }
     let version = self_update::current_version(app, current_version).map(|v| v.to_string());
     let effective_version = version.as_deref().unwrap_or(current_version);
     match catalog::SignedCatalog::fetch(http) {
