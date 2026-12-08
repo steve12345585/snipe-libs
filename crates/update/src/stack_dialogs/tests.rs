@@ -61,3 +61,15 @@ fn the_host_override_and_worker_result_both_apply_to_the_update_choice() {
     assert!(!opted_out.can_update(None));
     assert_eq!(opted_out.confirm(&Context::default()), Some(CheckChoice::Download));
 }
+
+/// A 32-bit Linux install sees the release but is sent to the OS package channel, not to a 64-bit download.
+#[trial]
+fn linux_i686_available_release_does_not_offer_a_download() {
+    let mut dialog = UpdateCheckDialog::new("1.0.0").with_self_updating(true);
+    dialog.set_available(Some(release()));
+    assert_eq!(dialog.offered_for_platform(true, true), vec![(CheckChoice::Close, DialogRole::Accept), (CheckChoice::CheckAgain, DialogRole::Other)]);
+    assert_eq!(
+        dialog.offered_for_platform(true, false),
+        vec![(CheckChoice::Update, DialogRole::Accept), (CheckChoice::CheckAgain, DialogRole::Other)]
+    );
+}
