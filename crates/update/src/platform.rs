@@ -46,6 +46,8 @@ pub enum Arch {
     Arm64,
     #[allow(missing_docs)]
     Riscv64,
+    #[allow(missing_docs)]
+    Ppc64,
 }
 
 impl Arch {
@@ -56,6 +58,7 @@ impl Arch {
             Self::X86 => "x86",
             Self::Arm64 => "ARM64",
             Self::Riscv64 => "RISC-V",
+            Self::Ppc64 => "PPC64",
         }
     }
 }
@@ -155,6 +158,8 @@ impl Platform {
             Arch::Arm64
         } else if cfg!(target_arch = "riscv64") {
             Arch::Riscv64
+        } else if cfg!(target_arch = "powerpc64") {
+            Arch::Ppc64
         } else {
             return None;
         };
@@ -197,6 +202,7 @@ impl Platform {
             (Os::Linux, Arch::X64) => &["linux-x86_64"],
             (Os::Linux, Arch::Arm64) => &["linux-aarch64"],
             (Os::Linux, Arch::Riscv64) => &["linux-riscv64"],
+            (Os::Linux, Arch::Ppc64) => &["linux-ppc64"],
             (Os::Linux, Arch::X86) => &["linux-i686"],
             (Os::FreeBsd, Arch::X64) => &["freebsd-x86_64"],
             (Os::FreeBsd, Arch::Arm64) => &["freebsd-aarch64"],
@@ -482,5 +488,18 @@ pub(crate) mod tests {
         // macOS platform labels distinguish Apple Silicon from Intel.
         assert_eq!(Platform { os: Os::MacOs, arch: Arch::Arm64 }.label(), "macOS ARM64");
         assert_eq!(Platform { os: Os::MacOs, arch: Arch::X64 }.label(), "macOS x64");
+    }
+
+    #[trial]
+    fn ppc64_linux_resolves_only_ppc64_assets() {
+        let r = release(&["photocraft-0.5.0-linux-ppc64.tar.gz", "photocraft-0.5.0-linux-ppc64.deb", "photocraft-0.5.0-linux-x86_64.tar.gz"]);
+        let p = Platform { os: Os::Linux, arch: Arch::Ppc64 };
+        assert_eq!(
+            pick_asset(&r, &["photocraft"], p, &[PackageKind::TarGz]).map(|(a, _)| a.name.as_str()),
+            Some("photocraft-0.5.0-linux-ppc64.tar.gz")
+        );
+        assert_eq!(pick_asset(&r, &["photocraft"], p, &[PackageKind::Deb]).map(|(a, _)| a.name.as_str()), Some("photocraft-0.5.0-linux-ppc64.deb"));
+        let x64_only = release(&["photocraft-0.5.0-linux-x86_64.tar.gz"]);
+        assert_eq!(pick_asset(&x64_only, &["photocraft"], p, &[PackageKind::TarGz]), None);
     }
 }
