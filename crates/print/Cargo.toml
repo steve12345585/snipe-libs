@@ -37,7 +37,7 @@ egui = { workspace = true, optional = true }
 # Keep the public rgb re-export at main's GDI revision: a different Git rev gives
 # downstream GDI values a different Rust type identity even when the code is unchanged.
 # PDF loader updates below are independent of this public transport API.
-craft-winprint-gdi = { git = "https://github.com/storytold/winprint.rs", rev = "64e7afd4d1483512385012c340ecaaaf0f3beb7f" }
+craft-winprint-gdi = { git = "https://github.com/steve12345585/snipe-winprint", rev = "64e7afd4d1483512385012c340ecaaaf0f3beb7f" }
 # Says why the printer list is empty when lpstat can't run (e.g. a Flatpak without CUPS tools),
 # and why a job went on with the paper the request names while the driver reported only one side
 # of it (storytold/craft-libs#7230).
@@ -68,7 +68,7 @@ craft-jpeg = { workspace = true }
 # The consolidated backend (winprint.rs#34) preserves driver-default ticket fields and reports
 # a native XPS job receipt. Drivers that cannot render XPS get per-page font subsets and a
 # 300 dpi raster limit by default; the rendering options can override those defaults.
-winprint = { git = "https://github.com/storytold/winprint.rs", rev = "96e4a323c54622a05e907c27cb90feb36fb380c7", default-features = false }
+winprint = { git = "https://github.com/steve12345585/snipe-winprint", rev = "96e4a323c54622a05e907c27cb90feb36fb380c7", default-features = false }
 # GetDefaultPrinter (MIT).
 winsafe = { version = "0.0.29", default-features = false, features = ["winspool"] }
 # The job file's private folder.
