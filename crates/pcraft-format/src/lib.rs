@@ -52,7 +52,10 @@ pub use read::{read_manifest, read_manifest_with};
 pub const FORMAT_VERSION: u32 = 1;
 
 /// File extension of the bundle, without the dot.
-pub const EXTENSION: &str = "pcraft";
+pub const EXTENSION: &str = "snipephoto";
+
+/// Pre-rebrand extension; readable but never written.
+pub const LEGACY_EXTENSION: &str = "pcraft";
 
 /// The directory of the tiles.
 pub const TILES_DIR: &str = "tiles";
