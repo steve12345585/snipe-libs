@@ -22,7 +22,7 @@ jobs:
       (contains(github.event.pull_request.labels.*.name, 'full-validation') &&
        (github.event.action != 'labeled' || github.event.label.name == 'full-validation'))
     name: Full native
-    uses: storytold/craft-common-actions/.github/workflows/gate.yml@main
+    uses: steve12345585/snipe-common-actions/.github/workflows/gate.yml@main
     with:
       os: '["ubuntu-latest","windows-latest","macos-latest"]'
       select-os: '[]'
@@ -46,7 +46,7 @@ jobs:
       (contains(github.event.pull_request.labels.*.name, 'full-validation') &&
        (github.event.action != 'labeled' || github.event.label.name == 'full-validation'))
     name: Full PDF contracts
-    uses: storytold/craft-common-actions/.github/workflows/gate.yml@main
+    uses: steve12345585/snipe-common-actions/.github/workflows/gate.yml@main
     with:
       os: '["ubuntu-latest","windows-latest","macos-latest"]'
       select-os: '[]'

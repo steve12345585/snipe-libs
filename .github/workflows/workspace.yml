@@ -58,7 +58,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 2
       - id: select
-        uses: storytold/craft-common-actions/actions/select-platforms@0bef64f155fcea81edbd9542381777358bfbdcf4
+        uses: steve12345585/snipe-common-actions/actions/select-platforms@0bef64f155fcea81edbd9542381777358bfbdcf4
         with:
           os: '["ubuntu-latest","windows-latest","macos-latest"]'
           select-os: '["windows-latest","macos-latest"]'
@@ -114,7 +114,7 @@ jobs:
   native:
     name: Workspace
     needs: platforms
-    uses: storytold/craft-common-actions/.github/workflows/gate.yml@main
+    uses: steve12345585/snipe-common-actions/.github/workflows/gate.yml@main
     with:
       os: '["ubuntu-latest"]'
       cache-workspace-crates: true
@@ -192,7 +192,7 @@ jobs:
     name: Workspace
     needs: platforms
     if: needs.platforms.outputs.platform == 'true' && (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-ci'))
-    uses: storytold/craft-common-actions/.github/workflows/gate.yml@main
+    uses: steve12345585/snipe-common-actions/.github/workflows/gate.yml@main
     with:
       os: '["windows-latest","macos-latest"]'
       lint-cache: false
@@ -257,7 +257,7 @@ jobs:
 
   msrv:
     name: Rust 1.95
-    uses: storytold/craft-common-actions/.github/workflows/gate.yml@main
+    uses: steve12345585/snipe-common-actions/.github/workflows/gate.yml@main
     with:
       # Its own dependency-cache entry: the calls in this file share one job id, so without a name
       # they would write the same key.
@@ -274,7 +274,7 @@ jobs:
 
   wasm:
     name: UI and settings WASM
-    uses: storytold/craft-common-actions/.github/workflows/gate.yml@main
+    uses: steve12345585/snipe-common-actions/.github/workflows/gate.yml@main
     with:
       cache-name: wasm
       os: '["ubuntu-latest"]'

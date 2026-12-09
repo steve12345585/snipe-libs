@@ -18,7 +18,7 @@ concurrency:
 jobs:
   full:
     name: Full tests
-    uses: storytold/craft-common-actions/.github/workflows/gate.yml@main
+    uses: steve12345585/snipe-common-actions/.github/workflows/gate.yml@main
     with:
       os: '["ubuntu-latest"]'
       timeout-minutes: 120
