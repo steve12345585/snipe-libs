@@ -6,7 +6,9 @@ use serde::de::{IgnoredAny, MapAccess, Visitor};
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
 
-pub const EXTENSION: &str = "figcraft";
+pub const EXTENSION: &str = "snipefig";
+/// The extension this format had as FigCraft; SnipeFig accepts it on open and import.
+pub const LEGACY_EXTENSION: &str = "figcraft";
 pub const FORMAT: &str = "figcraft";
 pub const VERSION: u32 = 1;
 
