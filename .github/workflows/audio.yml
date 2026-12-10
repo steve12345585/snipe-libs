@@ -104,7 +104,7 @@ jobs:
           # The archive's SHA-256 (scripts/fetch-opus-vectors.sh checks it).
           key: opus-testvectors-rfc8251-6b26a22f
       - name: Install FFmpeg
-        uses: storytold/craft-common-actions/actions/install-apt-packages@be5bc5fc0f00cc0e20023f0d64f077de13e9da32
+        uses: storytold/craft-common-actions/actions/install-apt-packages@b523794566de71b5679c7290ed63308017b2f66d
         with:
           packages: ffmpeg
       - name: Build tests while fetching the Opus vectors
