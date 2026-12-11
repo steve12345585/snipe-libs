@@ -46,6 +46,8 @@ unicode-segmentation = "1.13"
 craft-ui = { workspace = true, features = ["suite"] }
 
 [features]
+# Older manifest form: this crate's UI feature was named `egui` before it was `ui`.
+egui = ["ui"]
 suite = ["screen-testing", "craft-ui/suite"]
 positioned = ["dep:kurbo"]
 default = ["bidi", "segment"]

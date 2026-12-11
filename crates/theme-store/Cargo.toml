@@ -14,6 +14,8 @@ autotests = false
 harness = false
 
 [features]
+# Older manifest form: this crate's UI feature was named `egui` before it was `ui`.
+egui = ["ui"]
 suite = ["screen-testing", "craft-ui/suite"]
 default = []
 # `craft_theme_store::ui`: the Preferences appearance page and its theme chips.

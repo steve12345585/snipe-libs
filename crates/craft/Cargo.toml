@@ -252,6 +252,8 @@ craft-nest = { workspace = true, optional = true }
 craft-naming = { workspace = true, optional = true }
 
 [features]
+# Older manifest form: this crate's UI feature was named `egui` before it was `ui`.
+egui = ["ui"]
 ui = [
     "dep:craft-ui",
     "dep:egui",

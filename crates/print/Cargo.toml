@@ -17,6 +17,8 @@ reads = ["crates/fonts-build/tests/fixture/subset/Tiny-glyf.ttf"]
 harness = false
 
 [features]
+# Older manifest form: this crate's UI feature was named `egui` before it was `ui`.
+egui = ["ui"]
 suite = ["screen-testing", "craft-ui/suite"]
 default = []
 # The printer and job settings widgets (`craft_print::ui`).
