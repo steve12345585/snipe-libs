@@ -8,7 +8,10 @@ use crate::{
 };
 
 /// Native session file extension.
-pub const SESSION_EXTENSION: &str = "scraft";
+pub const SESSION_EXTENSION: &str = "snipesound";
+
+/// Legacy SoundCraft session extension, still opened for backwards compatibility.
+pub const LEGACY_SESSION_EXTENSION: &str = "scraft";
 
 /// `EditState::values` key holding the feet+frames reading of sample 0, in frames.
 pub const FEET_FRAMES_START: &str = "feet_frames.start";
