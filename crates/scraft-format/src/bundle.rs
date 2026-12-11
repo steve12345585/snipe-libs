@@ -1,6 +1,7 @@
-//! The optional `.scraftz` ZIP container for a `.scraft` session and its embedded audio files.
+//! The optional `.snipesoundz` ZIP container for a `.snipesound` session and its embedded audio
+//! files (legacy `.scraftz` / `.scraft` names still open).
 
-use crate::{FileFormat, MAX_SESSION_BYTES, SESSION_EXTENSION, Session};
+use crate::{FileFormat, LEGACY_SESSION_EXTENSION, MAX_SESSION_BYTES, SESSION_EXTENSION, Session};
 use craft_audio::{BitDepth, EncodeFormat, EncodeOptions, encode};
 use craft_zip::{Archive, Compression, Limits, Writer};
 use std::collections::{HashMap, HashSet};
@@ -8,7 +9,10 @@ use std::ffi::OsStr;
 use std::path::Path;
 
 /// Extension of a ZIP bundle containing a `.scraft` session and its audio files.
-pub const BUNDLE_EXTENSION: &str = "scraftz";
+pub const BUNDLE_EXTENSION: &str = "snipesoundz";
+
+/// Legacy SoundCraft bundle extension, still opened for backwards compatibility.
+pub const LEGACY_BUNDLE_EXTENSION: &str = "scraftz";
 
 /// The limits applied to a bundle in both directions.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -112,7 +116,8 @@ pub fn read_bundle(bytes: &[u8], limits: BundleLimits) -> Result<(String, HashMa
             continue;
         }
         let name = archive.entry_name(index).map_err(zip_error)?.ok_or_else(|| BundleError::Invalid("missing entry".into()))?;
-        let is_session = !name.contains('/') && Path::new(&name).extension().and_then(OsStr::to_str) == Some(SESSION_EXTENSION);
+        let ext = Path::new(&name).extension().and_then(OsStr::to_str);
+        let is_session = !name.contains('/') && matches!(ext, Some(SESSION_EXTENSION) | Some(LEGACY_SESSION_EXTENSION));
         let size = archive.declared_size(&name).ok_or_else(|| BundleError::Invalid(format!("{name}: missing entry")))?;
         if is_session && session.is_none() {
             check_session_size(&name, size, limits.session_bytes, false).map_err(bundle_context)?;
@@ -124,7 +129,7 @@ pub fn read_bundle(bytes: &[u8], limits: BundleLimits) -> Result<(String, HashMa
             files.insert(name, data);
         }
     }
-    let session = session.ok_or_else(|| BundleError::Invalid("no .scraft session inside".into()))?;
+    let session = session.ok_or_else(|| BundleError::Invalid(format!("no .{SESSION_EXTENSION} session inside")))?;
     Ok((session, files))
 }
 
@@ -355,7 +360,7 @@ mod tests {
         let mut zip = Writer::new();
         zip.add("Audio Files/a.wav", b"audio", Compression::Stored).unwrap();
         let bytes = zip.finish().unwrap();
-        assert_eq!(read_bundle(&bytes, DEFAULT_BUNDLE_LIMITS).unwrap_err().to_string(), "bundle: no .scraft session inside");
+        assert_eq!(read_bundle(&bytes, DEFAULT_BUNDLE_LIMITS).unwrap_err().to_string(), format!("bundle: no .{SESSION_EXTENSION} session inside"));
     }
 
     #[test]
