@@ -15,7 +15,9 @@ use serde_json::Value;
 
 pub const MIME: &str = "application/vnd.designcraft+zip";
 pub const VERSION: u32 = 5;
-pub const EXTENSION: &str = "designcraft";
+pub const EXTENSION: &str = "snipedesign";
+/// The extension this format had as DesignCraft; SnipeDesign accepts it on open and import.
+pub const LEGACY_EXTENSION: &str = "designcraft";
 pub const PREVIEW: &str = "preview.png";
 pub const PROXIES_DIRECTORY: &str = "proxies";
 pub const MAX_PREVIEW_BYTES: u64 = 4 << 20;
