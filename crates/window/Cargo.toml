@@ -10,6 +10,8 @@ repository.workspace = true
 [features]
 # `policy::apply` and `desktop::fits`: the frame decision on an `egui::ViewportBuilder`, and whether a window fits its monitor.
 ui = ["dep:egui"]
+# Older manifest form: the egui integration feature was named `egui` before it was `ui`.
+egui = ["ui"]
 # `mac::set_movable`: AppKit's `movable` flag, without egui. `system::SystemWindows`: AppKit's pointer, button and Cmd.
 # `native_menu`: the application menu bar
 # on macOS (other platforms build the same API as no-ops).
