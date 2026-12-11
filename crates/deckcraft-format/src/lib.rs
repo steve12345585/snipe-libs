@@ -24,7 +24,9 @@ pub use manifest::parse_manifest;
 pub const MIMETYPE: &str = "application/vnd.storyteller.deckcraft+zip";
 /// Files written before the SlideCraft → DeckCraft rename (`.slidecraft`) are still read.
 pub const LEGACY_MIMETYPE: &str = concat!("application/vnd.storyteller.", "slide", "craft+zip");
-pub const EXTENSION: &str = "deckcraft";
+pub const EXTENSION: &str = "snipedeck";
+/// The extension this format had as DeckCraft; SnipeDeck accepts it on open and import.
+pub const LEGACY_EXTENSION: &str = "deckcraft";
 /// The manifest's `format`.
 pub const FORMAT: &str = "deckcraft";
 /// Format version written into the manifest.
