@@ -1,5 +1,5 @@
 //! GridCraft's native workbook file: the workbook as one pretty-printed UTF-8 JSON object,
-//! saved as `.json` (or `.scjson`, its older name).
+//! saved as `.json`, `.snipegrid` (the SnipeGrid name) or `.scjson` (its older name).
 //!
 //! GridCraft owns the workbook model and what happens after a read: rebuilding its indexes,
 //! dropping cells outside the grid, and reading its macros. This crate owns the bytes: which
@@ -12,8 +12,9 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
-/// The extensions of the format, lower case. `scjson` is the name older builds saved.
-pub const EXTENSIONS: [&str; 2] = ["json", "scjson"];
+/// The extensions of the format, lower case. `snipegrid` is the SnipeGrid name; `scjson` is the
+/// name older builds saved.
+pub const EXTENSIONS: [&str; 3] = ["json", "snipegrid", "scjson"];
 
 /// Whether `extension` (without the dot, any case) names the format.
 pub fn is_extension(extension: &str) -> bool {

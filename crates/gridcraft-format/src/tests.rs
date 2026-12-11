@@ -19,8 +19,8 @@ fn book() -> Book {
 }
 
 #[test]
-fn extensions_are_json_and_scjson_in_any_case() {
-    for yes in ["json", "scjson", "JSON", "ScJson"] {
+fn extensions_are_json_snipegrid_and_scjson_in_any_case() {
+    for yes in ["json", "snipegrid", "scjson", "JSON", "SnipeGrid", "ScJson"] {
         assert!(is_extension(yes), "{yes}");
     }
     for no in ["", "xlsx", "jsonl", ".json", "scjs"] {
