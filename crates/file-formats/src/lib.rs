@@ -218,7 +218,7 @@ impl Format {
             ],
             Self::Pcraft => &["pcraft"],
             Self::Idml => &["idml"],
-            Self::DesignCraft => &["designcraft", "dcdoc"],
+            Self::DesignCraft => &["snipedesign", "designcraft", "dcdoc"],
             Self::DesignCraftJson => &[],
             Self::Indd => &["indd", "indt"],
             Self::Docx => &["docx"],
