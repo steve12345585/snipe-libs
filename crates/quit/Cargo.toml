@@ -8,6 +8,8 @@ rust-version.workspace = true
 repository.workspace = true
 
 [features]
+# Older manifest form: this crate's UI feature was named `egui` before it was `ui`.
+egui = ["ui"]
 # `on_menu_event` and `intercept_close`: the Quit menu item and the unsaved-documents hold, on an egui context.
 ui = ["dep:egui"]
 

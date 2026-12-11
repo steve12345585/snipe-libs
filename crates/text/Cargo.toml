@@ -51,6 +51,8 @@ craft-ui = { workspace = true, features = ["suite"] }
 craft-i18n = { workspace = true }
 
 [features]
+# Older manifest form: this crate's UI feature was named `egui` before it was `ui`.
+egui = ["ui"]
 suite = ["screen-testing", "craft-ui/suite"]
 positioned = ["dep:kurbo"]
 default = ["bidi", "segment"]

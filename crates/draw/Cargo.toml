@@ -17,6 +17,8 @@ harness = false
 workspace = true
 
 [features]
+# Older manifest form: this crate's UI feature was named `egui` before it was `ui`.
+egui = ["ui"]
 suite = ["screen-testing", "craft-ui/suite", "craft-color-ui/suite"]
 default = []
 # The tool widgets (`craft_draw::ui`).

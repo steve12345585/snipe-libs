@@ -14,6 +14,8 @@ autotests = false
 harness = false
 
 [features]
+# Older manifest form: this crate's UI feature was named `egui` before it was `ui`.
+egui = ["ui"]
 default = []
 ui = ["dep:craft-behavior", "dep:craft-ui-widgets", "dep:egui"]
 screen-testing = ["ui", "craft-ui-widgets/testing"]

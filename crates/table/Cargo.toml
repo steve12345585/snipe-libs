@@ -15,6 +15,8 @@ test = false
 workspace = true
 
 [features]
+# Older manifest form: this crate's UI feature was named `egui` before it was `ui`.
+egui = ["ui"]
 suite = ["screen-testing", "craft-ui/suite"]
 default = []
 # The table widgets (`craft_table::ui`).

@@ -298,6 +298,8 @@ craft-qcow2 = { workspace = true, optional = true }
 craft-rfb = { workspace = true, optional = true }
 
 [features]
+# Older manifest form: this crate's UI feature was named `egui` before it was `ui`.
+egui = ["ui"]
 ui = [
     "dep:craft-ui",
     "dep:egui",
