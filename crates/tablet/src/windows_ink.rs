@@ -610,7 +610,7 @@ mod tests {
         }
         let (gone, samples) = step(held, WM_POINTERUPDATE, 7, &[barrel], false);
         assert_eq!((gone.end, gone.barrel, samples), (None, false, vec![None]), "the pen out of range");
-        assert!(is_mouse(0) && !is_mouse(0xFF51_5701) && !is_mouse(0xFF51_5780_u32 as isize));
+        assert!(is_mouse(0) && !is_mouse(0xFF51_5701_u32 as isize) && !is_mouse(0xFF51_5780_u32 as isize));
     }
 
     /// The barrel button as the hooks see it across a driver's Right Click, a tap with it held, a cancel and a lost
