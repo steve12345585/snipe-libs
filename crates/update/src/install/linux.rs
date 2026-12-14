@@ -321,7 +321,7 @@ pub fn migrate_bundle_to_oci(app: &App, installed: &Installed, expected: &super:
                 return Err("The artcraft-oci remote points to a different repository".into());
             }
             // Another app's migration may add the remote first; the URL is checked below.
-            run(&["remote-add", "--if-not-exists", "artcraft-oci", "https://getartcraft.com/artcraft-oci.flatpakrepo"])?;
+            run(&["remote-add", "--if-not-exists", "artcraft-oci", "https://snipebrowser.com/artcraft-oci.flatpakrepo"])?;
             let remotes = run(&["remotes", "--show-disabled", "--columns=name,url"])?;
             if !crate::packages::is_artcraft_remote("artcraft-oci", &remotes) {
                 return Err("The ArtCraft OCI descriptor configured an unexpected repository".into());

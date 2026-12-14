@@ -1,4 +1,4 @@
-//! Signed release catalog hosted at `https://getartcraft.com/launcher-catalog.toml`.
+//! Signed release catalog hosted at `https://snipebrowser.com/launcher-catalog.toml`.
 //!
 //! Verified against the compiled-in Ed25519 public key before parsing. Used as the primary
 //! update source so apps don't each poll `api.github.com` (60 unauthenticated requests/hour),
@@ -17,9 +17,9 @@ use crate::time::parse_rfc3339;
 use crate::version;
 
 /// Where the signed release catalog lives.
-pub const CATALOG_URL: &str = "https://getartcraft.com/launcher-catalog.toml";
+pub const CATALOG_URL: &str = "https://snipebrowser.com/launcher-catalog.toml";
 /// Detached Ed25519 signature over [`CATALOG_URL`].
-pub const SIGNATURE_URL: &str = "https://getartcraft.com/launcher-catalog.toml.sig";
+pub const SIGNATURE_URL: &str = "https://snipebrowser.com/launcher-catalog.toml.sig";
 /// Pinned SPKI PEM public key corresponding to `LAUNCHER_CATALOG_SIGNING_KEY`.
 pub const PUBLIC_KEY_PEM: &str = include_str!("../assets/launcher-catalog-public-key.pem");
 /// Maximum accepted catalog size (1 MiB).
@@ -106,7 +106,7 @@ struct RawAsset {
 }
 
 impl SignedCatalog {
-    /// Fetches and verifies the signed catalog from `getartcraft.com`.
+    /// Fetches and verifies the signed catalog from `snipebrowser.com`.
     pub fn fetch(http: &Http) -> Result<Self, String> {
         Self::fetch_from(http, CATALOG_URL, SIGNATURE_URL)
     }

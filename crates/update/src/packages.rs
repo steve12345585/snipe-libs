@@ -172,13 +172,13 @@ pub(crate) mod tests {
     }
 }
 
-/// Matches the OCI URL from <https://getartcraft.com/artcraft-oci.flatpakrepo>,
+/// Matches the OCI URL from <https://snipebrowser.com/artcraft-oci.flatpakrepo>,
 /// independently of its local remote name (normally `artcraft-oci`).
 pub fn is_artcraft_remote(origin: &str, remotes: &str) -> bool {
     remotes.lines().any(|line| {
         let Some((name, url)) = line.split_once('\t') else { return false };
         let url = url.trim().trim_end_matches('/');
-        name.trim() == origin && url == "oci+https://getartcraft.com"
+        name.trim() == origin && url == "oci+https://snipebrowser.com"
     })
 }
 
@@ -189,19 +189,19 @@ pub(crate) mod remote_url_tests {
 
     #[trial]
     fn recognizes_custom_names_and_rejects_unrelated_urls() {
-        assert!(is_artcraft_remote("artcraft-oci", "artcraft-oci\toci+https://getartcraft.com\n"));
-        assert!(is_artcraft_remote("custom", "custom\toci+https://getartcraft.com/\n"));
+        assert!(is_artcraft_remote("artcraft-oci", "artcraft-oci\toci+https://snipebrowser.com\n"));
+        assert!(is_artcraft_remote("custom", "custom\toci+https://snipebrowser.com/\n"));
         for url in [
-            "oci+https://getartcraft.com.evil",
-            "oci+https://getartcraft.com/other",
-            "oci+http://getartcraft.com",
-            "https://getartcraft.com/linux",
-            "https://getartcraft.com/artcraft-oci.flatpakrepo",
-            "https://getartcraft.com",
+            "oci+https://snipebrowser.com.evil",
+            "oci+https://snipebrowser.com/other",
+            "oci+http://snipebrowser.com",
+            "https://snipebrowser.com/linux",
+            "https://snipebrowser.com/artcraft-oci.flatpakrepo",
+            "https://snipebrowser.com",
         ] {
             assert!(!is_artcraft_remote("custom", &format!("custom\t{url}")));
         }
-        assert!(!is_artcraft_remote("other", "custom\toci+https://getartcraft.com"));
+        assert!(!is_artcraft_remote("other", "custom\toci+https://snipebrowser.com"));
     }
 }
 
@@ -264,7 +264,7 @@ pub(crate) mod remote_ownership_tests {
     fn only_confirmed_empty_urls_allow_bundle_replacement() {
         assert!(!remote_manages_flatpak("app-origin", "app-origin\t\n"));
         assert!(remote_manages_flatpak("renamed", "renamed\thttps://example.org/repo\n"));
-        assert!(remote_manages_flatpak("renamed", "renamed\toci+https://getartcraft.com\n"));
+        assert!(remote_manages_flatpak("renamed", "renamed\toci+https://snipebrowser.com\n"));
         assert!(remote_manages_flatpak("missing", "other\t\n"));
         assert!(!remote_manages_flatpak("app-origin", "app-origin"));
     }

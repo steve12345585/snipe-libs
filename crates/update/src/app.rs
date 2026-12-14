@@ -63,9 +63,9 @@ impl App {
         format!("https://github.com/{}", self.repo)
     }
 
-    /// The app's page on getartcraft.com.
+    /// The app's page on snipebrowser.com.
     pub fn website(&self) -> String {
-        format!("https://getartcraft.com/apps/{}", self.id)
+        format!("https://snipebrowser.com", self.id)
     }
 
     /// Asset stems this app's releases may use, current first.

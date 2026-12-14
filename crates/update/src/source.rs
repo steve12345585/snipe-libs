@@ -212,7 +212,7 @@ impl ReleaseSource for GitHubSource {
     }
 }
 
-/// Release source that defaults to the signed `getartcraft.com` catalog and falls back to
+/// Release source that defaults to the signed `snipebrowser.com` catalog and falls back to
 /// `fallback` (typically [`GitHubSource`]) when the catalog is unavailable, stale, or omits a repo.
 pub struct CatalogSource<F: ReleaseSource = GitHubSource> {
     http: Http,
@@ -221,7 +221,7 @@ pub struct CatalogSource<F: ReleaseSource = GitHubSource> {
 }
 
 impl<F: ReleaseSource> CatalogSource<F> {
-    /// Creates a release source that checks the signed `getartcraft.com` catalog first and falls
+    /// Creates a release source that checks the signed `snipebrowser.com` catalog first and falls
     /// back to `fallback` (typically [`GitHubSource`]).
     pub fn new(http: Http, fallback: F) -> Self {
         Self { http, fallback, cached: Mutex::new(None) }
