@@ -65,7 +65,7 @@ impl App {
 
     /// The app's page on snipebrowser.com.
     pub fn website(&self) -> String {
-        format!("https://snipebrowser.com", self.id)
+        "https://snipebrowser.com".to_string()
     }
 
     /// Asset stems this app's releases may use, current first.
