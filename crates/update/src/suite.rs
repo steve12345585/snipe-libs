@@ -41,7 +41,7 @@ pub const GRIDCRAFT: App = App::new("gridcraft", "GridCraft", "Spreadsheets and 
 /// `ArtCraft Launcher.app`). Not part of [`SUITE`].
 pub const LAUNCHER: App = App::new("artcraft-launcher", "ArtCraft Launcher", "Installs and updates the Craft App Suite", "storytold/craft-launcher");
 
-/// The Craft App Suite, in getartcraft.com's display order.
+/// The Craft App Suite, in snipebrowser.com's display order.
 pub const SUITE: [App; 13] = [
     PHOTOCRAFT,
     VECTORCRAFT,

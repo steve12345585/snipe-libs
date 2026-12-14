@@ -90,8 +90,8 @@ impl HelpLink {
 /// use craft_menu::{HelpLabels, HelpLink, HelpMenu, MenuBar};
 /// # let mut bar = MenuBar::default();
 /// let help = HelpMenu::new("PhotoCraft")
-///     .help_center("https://getartcraft.com/apps/photocraft/help")
-///     .link(HelpLink::new("help.discord", "Join the ArtCraft Discord…", "https://discord.gg/artcraft"))
+///     .help_center("https://snipebrowser.com")
+///     .link(HelpLink::new("help.discord", "Join the ArtCraft Discord…", "https://discord.gg/vs3eh5YhX"))
 ///     .report_issue_repo("storytold/photocraft")
 ///     .check_for_updates(true);
 /// bar.menus.push(help.menu(&HelpLabels::default()));

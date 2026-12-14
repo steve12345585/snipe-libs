@@ -89,7 +89,7 @@ impl From<&str> for CheckError {
     }
 }
 
-/// Checks for an update: defaults to the signed `getartcraft.com` catalog, falling back to
+/// Checks for an update: defaults to the signed `snipebrowser.com` catalog, falling back to
 /// GitHub releases when the catalog is unavailable, fails verification, is stale, or omits `app`.
 ///
 /// Returns an error when the GitHub fallback does not find the repository (renamed, deleted or private).

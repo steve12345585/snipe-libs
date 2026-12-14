@@ -244,7 +244,7 @@ pub const RDF_NAMESPACE: &str = "http://www.w3.org/1999/02/22-rdf-syntax-ns#";
 
 /// PhotoCraft spot-plate metadata namespace. The packet encoder is shared so applications pass
 /// neutral plate facts instead of assembling XML inside a PDF export path.
-pub const SPOT_PLATES_NAMESPACE: &str = "http://ns.getartcraft.com/photocraft/spot-plates/1.0/";
+pub const SPOT_PLATES_NAMESPACE: &str = "http://ns.snipebrowser.com/photocraft/spot-plates/1.0/";
 
 /// Add spot-plate metadata to a PDF XMP packet. An unparseable caller packet is preserved as-is;
 /// with no caller packet a complete XMP packet is created. An empty plate list returns the
