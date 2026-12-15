@@ -2004,7 +2004,7 @@ dependencies = [
 [[package]]
 name = "craft-ai-agents"
 version = "0.1.0"
-source = "git+https://github.com/steve12345585/snipe-ai-integrations?rev=46c1961bc6e0602ab326b0c55cb34b027f8e5eed#46c1961bc6e0602ab326b0c55cb34b027f8e5eed"
+source = "git+https://github.com/steve12345585/snipe-ai-integrations?rev=7f9ef3616bb14cfdb126a4f35c762c58bd708bd4#7f9ef3616bb14cfdb126a4f35c762c58bd708bd4"
 dependencies = [
  "dirs",
  "serde",
