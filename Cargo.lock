@@ -7969,7 +7969,7 @@ dependencies = [
 [[package]]
 name = "harfbuzz-subset-sys"
 version = "0.1.0+harfbuzz-15.0.0"
-source = "git+https://github.com/steve12345585/snipe-harfbuzz.git?rev=6388d53479f1d6c1e1e945727610bcf9f5a53474#6388d53479f1d6c1e1e945727610bcf9f5a53474"
+source = "git+https://github.com/steve12345585/snipe-harfbuzz.git?rev=4f713465f1a3192827ae425d3c9fd8bdc29ce2b3#4f713465f1a3192827ae425d3c9fd8bdc29ce2b3"
 dependencies = [
  "cc",
 ]
