@@ -6609,7 +6609,7 @@ dependencies = [
 [[package]]
 name = "ecolor"
 version = "0.37.0"
-source = "git+https://github.com/steve12345585/snipe-egui.git?rev=3825167ffcd80f99c1c72993f084d7cd86c50ba9#3825167ffcd80f99c1c72993f084d7cd86c50ba9"
+source = "git+https://github.com/steve12345585/snipe-egui.git?rev=663876687#663876687f79084ed288a1f8aa450b1eef0d13db"
 dependencies = [
  "bytemuck",
  "emath",
@@ -6668,7 +6668,7 @@ dependencies = [
 [[package]]
 name = "eframe"
 version = "0.37.0"
-source = "git+https://github.com/steve12345585/snipe-egui.git?rev=3825167ffcd80f99c1c72993f084d7cd86c50ba9#3825167ffcd80f99c1c72993f084d7cd86c50ba9"
+source = "git+https://github.com/steve12345585/snipe-egui.git?rev=663876687#663876687f79084ed288a1f8aa450b1eef0d13db"
 dependencies = [
  "ahash",
  "bytemuck",
@@ -6703,7 +6703,7 @@ dependencies = [
 [[package]]
 name = "egui"
 version = "0.37.0"
-source = "git+https://github.com/steve12345585/snipe-egui.git?rev=3825167ffcd80f99c1c72993f084d7cd86c50ba9#3825167ffcd80f99c1c72993f084d7cd86c50ba9"
+source = "git+https://github.com/steve12345585/snipe-egui.git?rev=663876687#663876687f79084ed288a1f8aa450b1eef0d13db"
 dependencies = [
  "accesskit",
  "ahash",
@@ -6722,7 +6722,7 @@ dependencies = [
 [[package]]
 name = "egui-wgpu"
 version = "0.37.0"
-source = "git+https://github.com/steve12345585/snipe-egui.git?rev=3825167ffcd80f99c1c72993f084d7cd86c50ba9#3825167ffcd80f99c1c72993f084d7cd86c50ba9"
+source = "git+https://github.com/steve12345585/snipe-egui.git?rev=663876687#663876687f79084ed288a1f8aa450b1eef0d13db"
 dependencies = [
  "ahash",
  "bytemuck",
@@ -6741,7 +6741,7 @@ dependencies = [
 [[package]]
 name = "egui-winit"
 version = "0.37.0"
-source = "git+https://github.com/steve12345585/snipe-egui.git?rev=3825167ffcd80f99c1c72993f084d7cd86c50ba9#3825167ffcd80f99c1c72993f084d7cd86c50ba9"
+source = "git+https://github.com/steve12345585/snipe-egui.git?rev=663876687#663876687f79084ed288a1f8aa450b1eef0d13db"
 dependencies = [
  "arboard",
  "block2 0.6.2",
@@ -6762,7 +6762,7 @@ dependencies = [
 [[package]]
 name = "egui_glow"
 version = "0.37.0"
-source = "git+https://github.com/steve12345585/snipe-egui.git?rev=3825167ffcd80f99c1c72993f084d7cd86c50ba9#3825167ffcd80f99c1c72993f084d7cd86c50ba9"
+source = "git+https://github.com/steve12345585/snipe-egui.git?rev=663876687#663876687f79084ed288a1f8aa450b1eef0d13db"
 dependencies = [
  "bytemuck",
  "egui",
@@ -6775,7 +6775,7 @@ dependencies = [
 [[package]]
 name = "egui_kittest"
 version = "0.37.0"
-source = "git+https://github.com/steve12345585/snipe-egui.git?rev=3825167ffcd80f99c1c72993f084d7cd86c50ba9#3825167ffcd80f99c1c72993f084d7cd86c50ba9"
+source = "git+https://github.com/steve12345585/snipe-egui.git?rev=663876687#663876687f79084ed288a1f8aa450b1eef0d13db"
 dependencies = [
  "eframe",
  "egui",
@@ -6828,7 +6828,7 @@ dependencies = [
 [[package]]
 name = "emath"
 version = "0.37.0"
-source = "git+https://github.com/steve12345585/snipe-egui.git?rev=3825167ffcd80f99c1c72993f084d7cd86c50ba9#3825167ffcd80f99c1c72993f084d7cd86c50ba9"
+source = "git+https://github.com/steve12345585/snipe-egui.git?rev=663876687#663876687f79084ed288a1f8aa450b1eef0d13db"
 dependencies = [
  "bytemuck",
 ]
@@ -6901,7 +6901,7 @@ dependencies = [
 [[package]]
 name = "epaint"
 version = "0.37.0"
-source = "git+https://github.com/steve12345585/snipe-egui.git?rev=3825167ffcd80f99c1c72993f084d7cd86c50ba9#3825167ffcd80f99c1c72993f084d7cd86c50ba9"
+source = "git+https://github.com/steve12345585/snipe-egui.git?rev=663876687#663876687f79084ed288a1f8aa450b1eef0d13db"
 dependencies = [
  "ahash",
  "bytemuck",
@@ -6920,6 +6920,7 @@ dependencies = [
  "unicode-bidi",
  "unicode-general-category",
  "unicode-properties",
+ "unicode-script",
  "unicode-segmentation",
  "vello_cpu 0.2.0",
 ]
@@ -6927,7 +6928,7 @@ dependencies = [
 [[package]]
 name = "epaint_default_fonts"
 version = "0.37.0"
-source = "git+https://github.com/steve12345585/snipe-egui.git?rev=3825167ffcd80f99c1c72993f084d7cd86c50ba9#3825167ffcd80f99c1c72993f084d7cd86c50ba9"
+source = "git+https://github.com/steve12345585/snipe-egui.git?rev=663876687#663876687f79084ed288a1f8aa450b1eef0d13db"
 dependencies = [
  "brotli 9.1.1",
  "brotli-decompressor 6.3.1",
