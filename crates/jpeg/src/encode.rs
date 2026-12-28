@@ -1343,7 +1343,7 @@ mod tests {
 
     #[test]
     fn hostile_dimensions_give_no_output_instead_of_a_panic_or_allocation() {
-        for (w, h, c) in [(1usize << 40, 1usize << 40, 3usize), (0, 8, 3), (70_000, 2, 3), (8, 8, 7), (8, 8, 3)] {
+        for (w, h, c) in [(usize::MAX, usize::MAX, 3usize), (0, 8, 3), (70_000, 2, 3), (8, 8, 7), (8, 8, 3)] {
             assert!(encode(&[0u8; 16], w, h, c, 90, ChromaSubsampling::S444, &[]).is_empty(), "{w} x {h} x {c}");
         }
     }
