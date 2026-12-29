@@ -24,7 +24,7 @@ mod woff2;
 
 use std::collections::BTreeSet;
 
-use harfbuzz_subset_sys::safe as hb;
+use snipe_harfbuzz_subset_sys::safe as hb;
 use skrifa::FontRef;
 
 pub use cff::CffError;
@@ -83,7 +83,7 @@ fn subset_sfnt(font: &[u8], codepoints: &BTreeSet<u32>, instance: &Instance) -> 
     let pins = instance::pins(&font_ref, instance);
     let face = hb::Face::new(font, 0).ok_or(Error::Subset)?;
     let mut input = hb::Input::new().ok_or(Error::Subset)?;
-    input.add_flags(harfbuzz_subset_sys::HB_SUBSET_FLAGS_NO_HINTING);
+    input.add_flags(snipe_harfbuzz_subset_sys::HB_SUBSET_FLAGS_NO_HINTING);
     {
         let mut unicodes = input.unicodes();
         for &cp in codepoints.iter().filter(|&&cp| char::from_u32(cp).is_some()) {
@@ -143,7 +143,7 @@ fn keep_kern(input: &mut hb::Input) {
     let kern = u32::from_be_bytes(*b"kern");
     input.drop_tables().remove(kern);
     input.no_subset_tables().add(kern);
-    input.add_flags(harfbuzz_subset_sys::HB_SUBSET_FLAGS_RETAIN_GIDS);
+    input.add_flags(snipe_harfbuzz_subset_sys::HB_SUBSET_FLAGS_RETAIN_GIDS);
 }
 
 /// True when the font has a `kern` table and no `GPOS` `kern` feature, so HarfBuzz shapes with

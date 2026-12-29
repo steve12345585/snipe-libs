@@ -168,7 +168,7 @@ craft-fonts-build = { path = "crates/fonts-build" }
 craft-font-subset = { path = "crates/font-subset" }
 # The HarfBuzz subsetter from the snipe-harfbuzz fork (branch rust-subset-15.0.0: HarfBuzz 15.0.0 plus rust/harfbuzz-subset-sys).
 # If updating this pin changes cut_face output, bump CUT_FACE_VERSION in crates/font-subset/src/lib.rs.
-harfbuzz-subset-sys = { git = "https://github.com/steve12345585/snipe-harfbuzz.git", rev = "4f713465f1a3192827ae425d3c9fd8bdc29ce2b3" }
+snipe-harfbuzz-subset-sys = { git = "https://github.com/steve12345585/snipe-harfbuzz.git", rev = "3949b2e2ee21801b8cbfd91d717be62b680efae4" }
 craft-host = { path = "crates/host" }
 craft-gpu = { path = "crates/gpu" }
 craft-gpu-null = { path = "crates/gpu-null" }
