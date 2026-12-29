@@ -689,7 +689,7 @@ mod native {
             ));
         }
         let outcome = std::panic::catch_unwind(|| {
-            acadrust::DwgReader::from_stream_with_options(Cursor::new(bytes), acadrust::DwgReadOptions::failsafe()).read_with_stats()
+            snipe_acadrust::DwgReader::from_stream_with_options(Cursor::new(bytes), snipe_acadrust::DwgReadOptions::failsafe()).read_with_stats()
         })
         .map_err(|_| "the DWG reader failed on this file".to_string())?
         .map_err(|e| format!("DWG: {e}"))?;
@@ -715,7 +715,7 @@ mod native {
         }
         let mut out = CappedWriter { buf: Vec::new(), limit: limits.max_dxf_bytes, exceeded: false };
         let written = std::panic::catch_unwind(AssertUnwindSafe(|| {
-            acadrust::DxfWriter::new(&doc).write_to_writer(&mut out)?;
+            snipe_acadrust::DxfWriter::new(&doc).write_to_writer(&mut out)?;
             mtext_contents(&doc, &mut out)?;
             table_style_xdata_to_dxf(&doc, &mut out)
         }))
@@ -727,7 +727,7 @@ mod native {
             // take this path, so they read exactly as before.
             out = CappedWriter { buf: Vec::new(), limit: limits.max_dxf_bytes, exceeded: false };
             let written = std::panic::catch_unwind(AssertUnwindSafe(|| {
-                acadrust::DxfWriter::new_binary(&doc).write_to_writer(&mut out)?;
+                snipe_acadrust::DxfWriter::new_binary(&doc).write_to_writer(&mut out)?;
                 table_style_xdata_to_binary_dxf(&doc, &mut out)
             }))
             .map_err(|_| "the DWG→DXF conversion failed on this file".to_string())?;
@@ -773,14 +773,14 @@ mod native {
     /// without decoding `\U+` and `\M+` escapes. `decoded` indicates that acadrust read a DXF
     /// before R2007 or that [`decode_escapes`] ran before the read. In either case, the DWG stores
     /// a backslash that would start an escape as `\U+005C`.
-    fn table_style_xdata_from_dxf(doc: &mut acadrust::CadDocument, decoded: bool) -> Result<(), String> {
-        use acadrust::io::dxf::code_page::{dwg_code_page_index, encode_legacy_string, encoding_from_dwg_code_page};
-        use acadrust::objects::ObjectType;
-        use acadrust::xdata::{ExtendedDataRecord, XDataValue};
+    fn table_style_xdata_from_dxf(doc: &mut snipe_acadrust::CadDocument, decoded: bool) -> Result<(), String> {
+        use snipe_acadrust::io::dxf::code_page::{dwg_code_page_index, encode_legacy_string, encoding_from_dwg_code_page};
+        use snipe_acadrust::objects::ObjectType;
+        use snipe_acadrust::xdata::{ExtendedDataRecord, XDataValue};
         if doc.version < MIN_DWG_VERSION {
             return Ok(());
         }
-        let wide = doc.version >= acadrust::DxfVersion::AC1021;
+        let wide = doc.version >= snipe_acadrust::DxfVersion::AC1021;
         let encoding = encoding_from_dwg_code_page(dwg_code_page_index(&doc.header.code_page));
         let mut records = Vec::new();
         for o in doc.objects.values() {
@@ -851,8 +851,8 @@ mod native {
     /// xdata from DWG into the object xdata, but its DXF writer writes a table style's xdata only
     /// from raw groups, which a style read from DWG has none of. The CADCraft strings are added
     /// after the style's groups in the DXF it wrote; every other group stays byte-for-byte.
-    fn table_style_xdata_to_dxf(doc: &acadrust::CadDocument, out: &mut CappedWriter) -> acadrust::Result<()> {
-        use acadrust::io::dxf::DxfTextWriter;
+    fn table_style_xdata_to_dxf(doc: &snipe_acadrust::CadDocument, out: &mut CappedWriter) -> snipe_acadrust::Result<()> {
+        use snipe_acadrust::io::dxf::DxfTextWriter;
         let strings = table_style_strings(doc);
         if strings.is_empty() {
             return Ok(());
@@ -866,13 +866,13 @@ mod native {
                 b"0" => {
                     if let Some(values) = pending.take() {
                         let mut writer = DxfTextWriter::new(&mut *out);
-                        let encoding = (doc.version < acadrust::DxfVersion::AC1021)
-                            .then(|| acadrust::io::dxf::code_page::encoding_from_code_page(&doc.header.code_page))
+                        let encoding = (doc.version < snipe_acadrust::DxfVersion::AC1021)
+                            .then(|| snipe_acadrust::io::dxf::code_page::encoding_from_code_page(&doc.header.code_page))
                             .flatten();
                         if let Some(encoding) = encoding {
                             writer.set_encoding(encoding);
                         }
-                        write_cadcraft_strings(&mut writer, values, encoding, doc.version < acadrust::DxfVersion::AC1021)?;
+                        write_cadcraft_strings(&mut writer, values, encoding, doc.version < snipe_acadrust::DxfVersion::AC1021)?;
                     }
                     style = value.trim_ascii() == b"TABLESTYLE";
                 }
@@ -895,15 +895,15 @@ mod native {
     /// later). Every other group stays byte-for-byte, and data without the binary sentinel is left
     /// unchanged. The groups are inserted into the buffer in place, so a drawing near the limit is
     /// not held twice.
-    fn table_style_xdata_to_binary_dxf(doc: &acadrust::CadDocument, out: &mut CappedWriter) -> acadrust::Result<()> {
-        use acadrust::io::dxf::{DxfBinaryWriter, GroupCodeValueType};
+    fn table_style_xdata_to_binary_dxf(doc: &snipe_acadrust::CadDocument, out: &mut CappedWriter) -> snipe_acadrust::Result<()> {
+        use snipe_acadrust::io::dxf::{DxfBinaryWriter, GroupCodeValueType};
         const SENTINEL: &[u8] = b"AutoCAD Binary DXF\r\n\x1a\0";
         let strings = table_style_strings(doc);
         if strings.is_empty() || !out.buf.starts_with(SENTINEL) {
             return Ok(());
         }
         let incomplete = || std::io::Error::other("incomplete DWG bridge binary DXF group");
-        let decoded = doc.version < acadrust::DxfVersion::AC1021;
+        let decoded = doc.version < snipe_acadrust::DxfVersion::AC1021;
         let body = out.buf.get(SENTINEL.len()..).unwrap_or_default();
         // Every style's groups, one after another, capped at what the limit leaves (and the room
         // for one writer's sentinel, removed after each style).
@@ -974,9 +974,9 @@ mod native {
     }
 
     /// The CADCraft xdata strings of each table style, by the style's handle.
-    fn table_style_strings(doc: &acadrust::CadDocument) -> std::collections::HashMap<u64, Vec<&str>> {
-        use acadrust::objects::ObjectType;
-        use acadrust::xdata::XDataValue;
+    fn table_style_strings(doc: &snipe_acadrust::CadDocument) -> std::collections::HashMap<u64, Vec<&str>> {
+        use snipe_acadrust::objects::ObjectType;
+        use snipe_acadrust::xdata::XDataValue;
         doc.objects
             .iter()
             .filter(|(_, o)| matches!(o, ObjectType::TableStyle(_)))
@@ -1005,11 +1005,11 @@ mod native {
     /// read, so for one (`decoded`) a backslash that would start an escape is written as
     /// `\U+005C` again, as `craft_dxf` writes it.
     fn write_cadcraft_strings(
-        writer: &mut impl acadrust::io::dxf::DxfStreamWriter,
+        writer: &mut impl snipe_acadrust::io::dxf::DxfStreamWriter,
         values: &[&str],
-        encoding: Option<acadrust::io::dxf::code_page::LegacyEncoding>,
+        encoding: Option<snipe_acadrust::io::dxf::code_page::LegacyEncoding>,
         decoded: bool,
-    ) -> acadrust::Result<()> {
+    ) -> snipe_acadrust::Result<()> {
         let binary = writer.is_binary();
         writer.write_string(1001, CADCRAFT_APP)?;
         for &v in values {
@@ -1031,7 +1031,7 @@ mod native {
                             '\t' if !binary => "^I",
                             _ => ch.encode_utf8(&mut buf),
                         };
-                        n += encoding.map_or(escaped.len(), |e| acadrust::io::dxf::code_page::encode_legacy_string(escaped, e).len());
+                        n += encoding.map_or(escaped.len(), |e| snipe_acadrust::io::dxf::code_page::encode_legacy_string(escaped, e).len());
                     }
                     if bytes + n > 255 && end > 0 {
                         break;
@@ -1089,17 +1089,17 @@ mod native {
 
     #[cfg(test)]
     #[test]
-    fn table_style_xdata_goes_after_the_styles_groups_only() -> acadrust::Result<()> {
-        use acadrust::objects::{ObjectType, TableStyle};
-        use acadrust::xdata::{ExtendedDataRecord, XDataValue};
-        let mut doc = acadrust::CadDocument::new();
+    fn table_style_xdata_goes_after_the_styles_groups_only() -> snipe_acadrust::Result<()> {
+        use snipe_acadrust::objects::{ObjectType, TableStyle};
+        use snipe_acadrust::xdata::{ExtendedDataRecord, XDataValue};
+        let mut doc = snipe_acadrust::CadDocument::new();
         let mut style = TableStyle::new("Costs");
-        style.handle = acadrust::Handle::new(0x2A);
+        style.handle = snipe_acadrust::Handle::new(0x2A);
         doc.objects.insert(style.handle, ObjectType::TableStyle(style));
         let mut record = ExtendedDataRecord::new(CADCRAFT_APP);
         record.add_value(XDataValue::String("CELLSTYLES".into()));
         record.add_value(XDataValue::String("{\"v\":1}".into()));
-        doc.set_object_xdata_record(acadrust::Handle::new(0x2A), record);
+        doc.set_object_xdata_record(snipe_acadrust::Handle::new(0x2A), record);
         // Another style (5 2B) and the style's own groups are left as they are.
         let style = b"  0\r\nTABLESTYLE\r\n  5\r\n2A\r\n100\r\nAcDbTableStyle\r\n";
         let rest = b"  0\r\nTABLESTYLE\r\n  5\r\n2B\r\n  0\r\nENDSEC\r\n";
@@ -1118,14 +1118,14 @@ mod native {
     /// byte-for-byte. One byte less than the result needs is the size error.
     #[cfg(test)]
     #[test]
-    fn table_style_xdata_goes_after_the_styles_groups_in_binary_dxf() -> acadrust::Result<()> {
-        use acadrust::io::dxf::{DxfBinaryWriter, DxfStreamWriter};
-        use acadrust::objects::{ObjectType, TableStyle};
-        use acadrust::xdata::{ExtendedDataRecord, XDataValue};
-        let mut doc = acadrust::CadDocument::new();
+    fn table_style_xdata_goes_after_the_styles_groups_in_binary_dxf() -> snipe_acadrust::Result<()> {
+        use snipe_acadrust::io::dxf::{DxfBinaryWriter, DxfStreamWriter};
+        use snipe_acadrust::objects::{ObjectType, TableStyle};
+        use snipe_acadrust::xdata::{ExtendedDataRecord, XDataValue};
+        let mut doc = snipe_acadrust::CadDocument::new();
         for (handle, values) in [(0x2A, vec!["CELLSTYLES", "^{\"v\":1}"]), (0x2B, vec![]), (0x2C, vec!["C"])] {
             let mut style = TableStyle::new("Costs");
-            style.handle = acadrust::Handle::new(handle);
+            style.handle = snipe_acadrust::Handle::new(handle);
             doc.objects.insert(style.handle, ObjectType::TableStyle(style));
             if values.is_empty() {
                 continue;
@@ -1134,14 +1134,14 @@ mod native {
             for v in values {
                 record.add_value(XDataValue::String(v.into()));
             }
-            doc.set_object_xdata_record(acadrust::Handle::new(handle), record);
+            doc.set_object_xdata_record(snipe_acadrust::Handle::new(handle), record);
         }
         let sentinel = b"AutoCAD Binary DXF\r\n\x1a\0".len();
         // Each record's groups, without the sentinel the writer starts with.
-        let record = |handle: u64, more: bool| -> acadrust::Result<Vec<u8>> {
+        let record = |handle: u64, more: bool| -> snipe_acadrust::Result<Vec<u8>> {
             let mut w = DxfBinaryWriter::new(Vec::new())?;
             w.write_string(0, "TABLESTYLE")?;
-            w.write_handle(5, acadrust::Handle::new(handle))?;
+            w.write_handle(5, snipe_acadrust::Handle::new(handle))?;
             if more {
                 // A double, integers of each width, a bool and binary data whose bytes include a 0.
                 w.write_string(100, "AcDbTableStyle")?;
@@ -1177,11 +1177,11 @@ mod native {
     /// A NUL ends a binary DXF string, so one in a value is written as `\U+0000`, kept in one group.
     #[cfg(test)]
     #[test]
-    fn table_style_xdata_escapes_nul_in_binary_dxf() -> acadrust::Result<()> {
-        use acadrust::io::dxf::{DxfBinaryWriter, DxfStreamWriter};
-        use acadrust::xdata::{ExtendedDataRecord, XDataValue};
-        let mut doc = doc_with_cadcraft_strings(acadrust::DxfVersion::AC1032, &[]);
-        let handle = acadrust::Handle::new(0x2A);
+    fn table_style_xdata_escapes_nul_in_binary_dxf() -> snipe_acadrust::Result<()> {
+        use snipe_acadrust::io::dxf::{DxfBinaryWriter, DxfStreamWriter};
+        use snipe_acadrust::xdata::{ExtendedDataRecord, XDataValue};
+        let mut doc = doc_with_cadcraft_strings(snipe_acadrust::DxfVersion::AC1032, &[]);
+        let handle = snipe_acadrust::Handle::new(0x2A);
         let prefix = "x".repeat(252);
         let mut record = ExtendedDataRecord::new(CADCRAFT_APP);
         record.add_value(XDataValue::String(format!("{prefix}\0end")));
@@ -1232,12 +1232,12 @@ mod native {
     }
 
     #[cfg(test)]
-    fn doc_with_cadcraft_strings(version: acadrust::DxfVersion, strings: &[String]) -> acadrust::CadDocument {
-        use acadrust::objects::{ObjectType, TableStyle};
-        let mut doc = acadrust::CadDocument::new();
+    fn doc_with_cadcraft_strings(version: snipe_acadrust::DxfVersion, strings: &[String]) -> snipe_acadrust::CadDocument {
+        use snipe_acadrust::objects::{ObjectType, TableStyle};
+        let mut doc = snipe_acadrust::CadDocument::new();
         doc.version = version;
         let mut style = TableStyle::new("Costs");
-        style.handle = acadrust::Handle::new(0x2A);
+        style.handle = snipe_acadrust::Handle::new(0x2A);
         let mut codes = vec![(1001, CADCRAFT_APP.to_string())];
         codes.extend(strings.iter().map(|s| (1000, s.clone())));
         style.raw_dxf_codes = Some(codes);
@@ -1248,13 +1248,13 @@ mod native {
     #[cfg(test)]
     #[test]
     fn table_style_xdata_strings_fit_the_legacy_string_limit() -> Result<(), String> {
-        use acadrust::io::dxf::code_page::{dwg_code_page_index, encode_legacy_string, encoding_from_dwg_code_page};
-        use acadrust::xdata::XDataValue;
+        use snipe_acadrust::io::dxf::code_page::{dwg_code_page_index, encode_legacy_string, encoding_from_dwg_code_page};
+        use snipe_acadrust::xdata::XDataValue;
         // 80 characters the code page lacks: each is a 7-byte `\U+XXXX` escape, 560 bytes in all.
         let long = "中".repeat(80);
-        let mut doc = doc_with_cadcraft_strings(acadrust::DxfVersion::AC1018, std::slice::from_ref(&long));
+        let mut doc = doc_with_cadcraft_strings(snipe_acadrust::DxfVersion::AC1018, std::slice::from_ref(&long));
         table_style_xdata_from_dxf(&mut doc, false)?;
-        let record = doc.object_xdata.get(&acadrust::Handle::new(0x2A)).and_then(|x| x.get_record(CADCRAFT_APP)).ok_or("no record")?;
+        let record = doc.object_xdata.get(&snipe_acadrust::Handle::new(0x2A)).and_then(|x| x.get_record(CADCRAFT_APP)).ok_or("no record")?;
         let encoding = encoding_from_dwg_code_page(dwg_code_page_index(&doc.header.code_page));
         let mut joined = String::new();
         for v in &record.values {
@@ -1271,7 +1271,7 @@ mod native {
     #[test]
     fn table_style_xdata_too_big_for_a_dwg_is_an_error() {
         let strings = vec!["x".repeat(255); 140];
-        for version in [acadrust::DxfVersion::AC1018, acadrust::DxfVersion::AC1032] {
+        for version in [snipe_acadrust::DxfVersion::AC1018, snipe_acadrust::DxfVersion::AC1032] {
             let mut doc = doc_with_cadcraft_strings(version, &strings);
             let err = table_style_xdata_from_dxf(&mut doc, false).err().unwrap_or_default();
             assert!(err.contains("Costs"), "{version:?}: {err:?}");
@@ -1283,7 +1283,7 @@ mod native {
     #[test]
     fn table_style_xdata_too_big_to_protect_escapes_is_an_error() {
         let value = "\\U+0041".repeat(20_000);
-        for version in [acadrust::DxfVersion::AC1018, acadrust::DxfVersion::AC1032] {
+        for version in [snipe_acadrust::DxfVersion::AC1018, snipe_acadrust::DxfVersion::AC1032] {
             let mut doc = doc_with_cadcraft_strings(version, std::slice::from_ref(&value));
             let err = table_style_xdata_from_dxf(&mut doc, true).err().unwrap_or_default();
             assert!(err.contains("table style \"Costs\" take more than the 32767 bytes"), "{version:?}: {err:?}");
@@ -1302,12 +1302,12 @@ mod native {
             v.push("x".repeat(last));
             v
         };
-        let mut doc = doc_with_cadcraft_strings(acadrust::DxfVersion::AC1018, &strings(129));
+        let mut doc = doc_with_cadcraft_strings(snipe_acadrust::DxfVersion::AC1018, &strings(129));
         assert!(table_style_xdata_from_dxf(&mut doc, false).is_ok(), "32 767 bytes fit");
         assert!(!doc.object_xdata.is_empty());
-        let mut doc = doc_with_cadcraft_strings(acadrust::DxfVersion::AC1018, &strings(130));
+        let mut doc = doc_with_cadcraft_strings(snipe_acadrust::DxfVersion::AC1018, &strings(130));
         assert!(table_style_xdata_from_dxf(&mut doc, false).is_err(), "32 768 bytes don't");
-        let mut doc = doc_with_cadcraft_strings(acadrust::DxfVersion::AC1015, &strings(130));
+        let mut doc = doc_with_cadcraft_strings(snipe_acadrust::DxfVersion::AC1015, &strings(130));
         assert!(table_style_xdata_from_dxf(&mut doc, false).is_ok(), "R2000 writes no table styles");
         assert!(doc.object_xdata.is_empty());
     }
@@ -1316,18 +1316,18 @@ mod native {
     /// of at most 255 bytes that join to the string, after one `1001 CADCRAFT` (review on #4972).
     #[cfg(test)]
     #[test]
-    fn long_table_style_strings_are_split_into_groups_of_255_bytes() -> acadrust::Result<()> {
-        use acadrust::objects::{ObjectType, TableStyle};
-        use acadrust::xdata::{ExtendedDataRecord, XDataValue};
+    fn long_table_style_strings_are_split_into_groups_of_255_bytes() -> snipe_acadrust::Result<()> {
+        use snipe_acadrust::objects::{ObjectType, TableStyle};
+        use snipe_acadrust::xdata::{ExtendedDataRecord, XDataValue};
         let long = format!("{}^{}", "a".repeat(300), "é".repeat(200));
-        let mut doc = acadrust::CadDocument::new();
-        doc.version = acadrust::DxfVersion::AC1032;
+        let mut doc = snipe_acadrust::CadDocument::new();
+        doc.version = snipe_acadrust::DxfVersion::AC1032;
         let mut style = TableStyle::new("Costs");
-        style.handle = acadrust::Handle::new(0x2A);
+        style.handle = snipe_acadrust::Handle::new(0x2A);
         doc.objects.insert(style.handle, ObjectType::TableStyle(style));
         let mut record = ExtendedDataRecord::new(CADCRAFT_APP);
         record.add_value(XDataValue::String(long.clone()));
-        doc.set_object_xdata_record(acadrust::Handle::new(0x2A), record);
+        doc.set_object_xdata_record(snipe_acadrust::Handle::new(0x2A), record);
         let mut out = CappedWriter { buf: b"  0\r\nTABLESTYLE\r\n  5\r\n2A\r\n  0\r\nENDSEC\r\n".to_vec(), limit: 1 << 20, exceeded: false };
         table_style_xdata_to_dxf(&doc, &mut out)?;
         let text = String::from_utf8(out.buf).map_err(|e| std::io::Error::other(e.to_string()))?;
@@ -1343,12 +1343,12 @@ mod native {
     /// escaped, and turns line feeds into paragraph codes. Serialize affected MTEXT contents
     /// from the native values instead, using its lossless string writer. All other groups,
     /// including embedded-object data, remain byte-for-byte as the DXF writer emitted them.
-    fn mtext_contents(doc: &acadrust::CadDocument, out: &mut CappedWriter) -> acadrust::Result<()> {
-        use acadrust::io::dxf::{DxfStreamWriter, DxfTextWriter};
+    fn mtext_contents(doc: &snipe_acadrust::CadDocument, out: &mut CappedWriter) -> snipe_acadrust::Result<()> {
+        use snipe_acadrust::io::dxf::{DxfStreamWriter, DxfTextWriter};
         let contents: std::collections::HashMap<_, _> = doc
             .entities()
             .filter_map(|e| match e {
-                acadrust::EntityType::MText(t) if t.value.contains(['^', '\t', '\n']) => Some((t.common.handle.value(), t.value.as_str())),
+                snipe_acadrust::EntityType::MText(t) if t.value.contains(['^', '\t', '\n']) => Some((t.common.handle.value(), t.value.as_str())),
                 _ => None,
             })
             .collect();
@@ -1375,8 +1375,8 @@ mod native {
                         && !written
                     {
                         let mut writer = DxfTextWriter::new(&mut *out);
-                        if doc.version < acadrust::DxfVersion::AC1021
-                            && let Some(encoding) = acadrust::io::dxf::code_page::encoding_from_code_page(&doc.header.code_page)
+                        if doc.version < snipe_acadrust::DxfVersion::AC1021
+                            && let Some(encoding) = snipe_acadrust::io::dxf::code_page::encoding_from_code_page(&doc.header.code_page)
                         {
                             writer.set_encoding(encoding);
                         }
@@ -1403,14 +1403,14 @@ mod native {
 
     #[cfg(test)]
     #[test]
-    fn mtext_contents_keeps_other_groups_and_the_output_limit() -> acadrust::Result<()> {
-        for version in [acadrust::DxfVersion::AC1015, acadrust::DxfVersion::AC1032] {
-            let mut doc = acadrust::CadDocument::new();
+    fn mtext_contents_keeps_other_groups_and_the_output_limit() -> snipe_acadrust::Result<()> {
+        for version in [snipe_acadrust::DxfVersion::AC1015, snipe_acadrust::DxfVersion::AC1032] {
+            let mut doc = snipe_acadrust::CadDocument::new();
             doc.version = version;
             doc.header.code_page = "ANSI_1252".into();
-            let mut t = acadrust::MText::with_value("é ^ C", acadrust::Vector3::ZERO);
-            t.common.handle = acadrust::Handle::new(0x10);
-            doc.add_entity(acadrust::EntityType::MText(Box::new(t)))?;
+            let mut t = snipe_acadrust::MText::with_value("é ^ C", snipe_acadrust::Vector3::ZERO);
+            t.common.handle = snipe_acadrust::Handle::new(0x10);
+            doc.add_entity(snipe_acadrust::EntityType::MText(Box::new(t)))?;
             // Only the MTEXT's own 1/3 groups change. The embedded object's groups and the
             // following TEXT record must survive byte-for-byte, including their spaces.
             let prefix = b"  0\r\nMTEXT\r\n  5\r\n10\r\n  8\r\n0\r\n";
@@ -1418,7 +1418,7 @@ mod native {
             let raw = [prefix.as_slice(), b"  3\r\nold\r\n  1\r\ntext\r\n", suffix.as_slice()].concat();
             let mut out = CappedWriter { buf: raw.clone(), limit: 4096, exceeded: false };
             mtext_contents(&doc, &mut out)?;
-            let value: &[u8] = if version == acadrust::DxfVersion::AC1015 { b"\xe9 ^  C" } else { "é ^  C".as_bytes() };
+            let value: &[u8] = if version == snipe_acadrust::DxfVersion::AC1015 { b"\xe9 ^  C" } else { "é ^  C".as_bytes() };
             assert_eq!(out.buf, [prefix.as_slice(), b"  1\r\n", value, b"\r\n", suffix.as_slice()].concat());
             let mut limited = CappedWriter { buf: raw, limit: 1, exceeded: false };
             assert!(mtext_contents(&doc, &mut limited).is_err());
@@ -1432,7 +1432,7 @@ mod native {
 
     /// The note on object records a failsafe read skipped: how many, and how many of each type
     /// (most first), or nothing when the read was complete.
-    pub(crate) fn read_notes(stats: &acadrust::ReadStats) -> Vec<String> {
+    pub(crate) fn read_notes(stats: &snipe_acadrust::ReadStats) -> Vec<String> {
         let skipped = stats.skipped_source_records;
         if skipped == 0 {
             return Vec::new();
@@ -1536,7 +1536,7 @@ mod native {
     /// own merge groups (173, 175, 176), so without this the merges would be lost. Tables whose
     /// cells already carry merges are left alone. Each range's first cell gets the span; the
     /// cells it covers are marked merged with no span of their own, as CADCraft's DXF writer does.
-    fn table_merges(doc: &mut acadrust::CadDocument) {
+    fn table_merges(doc: &mut snipe_acadrust::CadDocument) {
         table_merges_within(doc, MAX_MERGE_CELLS);
     }
 
@@ -1550,8 +1550,8 @@ mod native {
     /// override (#2501). The override is the cell style's TEXT_HEIGHT property flag or the
     /// content's format override bit 128; without either the row style's override is used, and
     /// with none at all the height is cleared (0 is no override), so the table style's applies.
-    fn table_cell_heights(doc: &mut acadrust::CadDocument) {
-        use acadrust::entities::table::{CellStyle, CellStylePropertyFlags};
+    fn table_cell_heights(doc: &mut snipe_acadrust::CadDocument) {
+        use snipe_acadrust::entities::table::{CellStyle, CellStylePropertyFlags};
         const CONTENT_TEXT_HEIGHT: i32 = 128;
         // The DXF writer's own numbering: with any override flag set, it writes group 140 only
         // when this one is set too (#4579).
@@ -1562,7 +1562,7 @@ mod native {
             }
         };
         for e in doc.entities_mut() {
-            let acadrust::entities::EntityType::Table(t) = e else { continue };
+            let snipe_acadrust::entities::EntityType::Table(t) = e else { continue };
             for (row_height, cell) in t.rows.iter_mut().flat_map(|r| {
                 let height = r
                     .style
@@ -1609,7 +1609,7 @@ mod native {
 
     /// The fix-ups made to a document after the DWG read, returning how many orphaned DGN
     /// components were dropped. The document comes from a third-party reader and is hostile.
-    fn post_process(doc: &mut acadrust::CadDocument) -> usize {
+    fn post_process(doc: &mut snipe_acadrust::CadDocument) -> usize {
         super::fail_in_test("post_process");
         current_style_names(doc);
         table_merges(doc);
@@ -1626,8 +1626,8 @@ mod native {
     /// there, and its DXF writer then gives every style a group 50 of 5° (0 clamped to the
     /// shortest jog) that isn't in the file. Its default, 45°, is left out of the DXF instead, so
     /// a style's jog angle comes from its xdata or the reader's default.
-    fn jog_angles(doc: &mut acadrust::CadDocument) {
-        if doc.version >= acadrust::DxfVersion::AC1021 {
+    fn jog_angles(doc: &mut snipe_acadrust::CadDocument) {
+        if doc.version >= snipe_acadrust::DxfVersion::AC1021 {
             return;
         }
         for s in doc.dim_styles.iter_mut() {
@@ -1642,14 +1642,14 @@ mod native {
 
     /// Drop only rows which the DXF-to-DWG conversion can regenerate byte-for-byte.
     /// Real named cell styles, including modified built-in rows, remain in the DXF.
-    fn drop_built_rows(doc: &mut acadrust::CadDocument) {
-        use acadrust::objects::ObjectType;
-        if doc.version < acadrust::DxfVersion::AC1024
+    fn drop_built_rows(doc: &mut snipe_acadrust::CadDocument) {
+        use snipe_acadrust::objects::ObjectType;
+        if doc.version < snipe_acadrust::DxfVersion::AC1024
             || !doc.objects.values().any(|object| matches!(object, ObjectType::TableStyle(style) if style.modern_overrides.iter().any(|(_, row)| ROW_NAMES.contains(&row.name.as_str()))))
         {
             return;
         }
-        let mut rebuilt = acadrust::CadDocument::new();
+        let mut rebuilt = snipe_acadrust::CadDocument::new();
         rebuilt.version = doc.version;
         rebuilt.text_styles = doc.text_styles.clone();
         rebuilt.objects = doc
@@ -1679,7 +1679,7 @@ mod native {
     /// The version a proxy record of a DWG of `version` names its format by (Open Design
     /// Specification for .dwg, proxy objects): 19 for R13, 21 for R14, 23 for 2000, 25 for 2004,
     /// 27 for 2007, 29 for 2010, 31 for 2013 and 33 for 2018; `None` for any other version.
-    pub(super) fn proxy_dwg_version(version: acadrust::DxfVersion) -> Option<i32> {
+    pub(super) fn proxy_dwg_version(version: snipe_acadrust::DxfVersion) -> Option<i32> {
         Some(match version.version_code() {
             1012 => 19,
             1014 => 21,
@@ -1703,9 +1703,9 @@ mod native {
     /// splits an object record. Objects of the drawing database's own classes are not turned into
     /// another application's proxies. What is still without a DXF form is named in the notes, so a
     /// save over the original is not mistaken for a complete one.
-    fn application_objects(doc: &mut acadrust::CadDocument) -> Vec<String> {
-        use acadrust::objects::{ObjectType, ProxyObject};
-        let classes: Vec<acadrust::classes::DxfClass> = doc.classes.iter().cloned().collect();
+    fn application_objects(doc: &mut snipe_acadrust::CadDocument) -> Vec<String> {
+        use snipe_acadrust::objects::{ObjectType, ProxyObject};
+        let classes: Vec<snipe_acadrust::classes::DxfClass> = doc.classes.iter().cloned().collect();
         let source = doc.dwg_source_version.unwrap_or(doc.version);
         if let Some(dwg_version) = proxy_dwg_version(source) {
             let maintenance = i32::from(doc.maintenance_version);
@@ -1718,7 +1718,7 @@ mod native {
                 if !application_class(&classes, type_name) {
                     continue;
                 }
-                let raw = acadrust::entities::RawRecord { data: data.clone(), handle_bits: *raw_dwg_handle_bits, version: *version };
+                let raw = snipe_acadrust::entities::RawRecord { data: data.clone(), handle_bits: *raw_dwg_handle_bits, version: *version };
                 let handle = *handle;
                 // A record that doesn't split stays as it was, and is named below.
                 let Ok(Ok(record)) = std::panic::catch_unwind(AssertUnwindSafe(|| object_record(&raw, handle.value()))) else { continue };
@@ -1764,7 +1764,7 @@ mod native {
     /// Whether `name` is an object class of another application, which only that application
     /// rebuilds: not one of the drawing database's own classes (`AcDb…`/`ACDB…`/`ACAD_…`), whose
     /// leftovers the database regenerates itself.
-    fn application_class(classes: &[acadrust::classes::DxfClass], name: &str) -> bool {
+    fn application_class(classes: &[snipe_acadrust::classes::DxfClass], name: &str) -> bool {
         classes.iter().any(|c| {
             !c.is_an_entity
                 && c.dxf_name.eq_ignore_ascii_case(name)
@@ -1776,25 +1776,25 @@ mod native {
     /// An application object acadrust kept only as its record: the parts a proxy object carries.
     struct ObjectRecord {
         kind: i16,
-        owner: acadrust::types::Handle,
-        reactors: Vec<acadrust::types::Handle>,
-        xdictionary: Option<acadrust::types::Handle>,
-        payload: acadrust::objects::ProxyPayload,
-        text_payload: acadrust::objects::ProxyPayload,
-        object_ids: Vec<acadrust::objects::ProxyObjectReference>,
+        owner: snipe_acadrust::types::Handle,
+        reactors: Vec<snipe_acadrust::types::Handle>,
+        xdictionary: Option<snipe_acadrust::types::Handle>,
+        payload: snipe_acadrust::objects::ProxyPayload,
+        text_payload: snipe_acadrust::objects::ProxyPayload,
+        object_ids: Vec<snipe_acadrust::objects::ProxyObjectReference>,
     }
 
     /// Split an object record into its common object data and the uninterpreted streams after it
     /// (data bits, R2007+ strings and object references), as an application object's proxy holds
     /// them (Open Design Specification for .dwg, common object data and proxy objects). The record
     /// is hostile: sizes are checked against it, and acadrust's checked stream reader does the rest.
-    fn object_record(raw: &acadrust::entities::RawRecord, handle: u64) -> Result<ObjectRecord, String> {
-        use acadrust::io::dwg::{
+    fn object_record(raw: &snipe_acadrust::entities::RawRecord, handle: u64) -> Result<ObjectRecord, String> {
+        use snipe_acadrust::io::dwg::{
             DwgVersion, dwg_reference_type::DwgReferenceType, dwg_stream_readers::object_reader::DwgObjectReader,
             dwg_stream_writers::bit_writer::DwgBitWriter,
         };
-        use acadrust::objects::{ProxyObjectReference, ProxyPayload, ProxyReferenceKind};
-        use acadrust::types::{DxfVersion, Handle};
+        use snipe_acadrust::objects::{ProxyObjectReference, ProxyPayload, ProxyReferenceKind};
+        use snipe_acadrust::types::{DxfVersion, Handle};
         if raw.data.len() > 32 << 20 {
             return Err("object record exceeds the transport limit".into());
         }
@@ -1886,10 +1886,10 @@ mod native {
 
     /// [`table_merges`] visiting at most `budget` cells in all; a range that would pass it is
     /// left unmerged. Returns the cells visited.
-    fn table_merges_within(doc: &mut acadrust::CadDocument, budget: usize) -> usize {
+    fn table_merges_within(doc: &mut snipe_acadrust::CadDocument, budget: usize) -> usize {
         let mut left = budget;
         for e in doc.entities_mut() {
-            let acadrust::entities::EntityType::Table(t) = e else { continue };
+            let snipe_acadrust::entities::EntityType::Table(t) = e else { continue };
             if t.merged_ranges.is_empty() || t.rows.iter().flat_map(|r| &r.cells).any(|c| c.merge_width > 1 || c.merge_height > 1) {
                 continue;
             }
@@ -1926,12 +1926,12 @@ mod native {
     /// writer renumbers them past every entity handle, but an entity left out of a table sorts by
     /// its own handle, so after renumbering it would draw below every listed entity (#2410). Giving
     /// the table its codes verbatim makes the writer emit them unchanged.
-    fn keep_sort_handles(doc: &mut acadrust::CadDocument) {
-        use acadrust::objects::ObjectType;
+    fn keep_sort_handles(doc: &mut snipe_acadrust::CadDocument) {
+        use snipe_acadrust::objects::ObjectType;
         let version = doc.version;
         for o in doc.objects.values_mut() {
             let ObjectType::SortEntitiesTable(t) = o else { continue };
-            let hex = |h: acadrust::types::Handle| format!("{:X}", h.value());
+            let hex = |h: snipe_acadrust::types::Handle| format!("{:X}", h.value());
             let mut codes =
                 vec![(5, hex(t.handle)), (330, hex(t.owner_handle)), (100, "AcDbSortentsTable".to_string()), (330, hex(t.block_owner_handle))];
             for e in t.entries() {
@@ -1949,9 +1949,9 @@ mod native {
     /// (groups 280, 281). `to_flags` copies the fields into the flags before a DWG is written;
     /// otherwise the flags are copied into the fields after one is read. Older versions store
     /// both and are left alone.
-    fn table_style_rows(doc: &mut acadrust::CadDocument, to_flags: bool) {
-        use acadrust::objects::{ObjectType, TableStyleFlags};
-        if doc.version < acadrust::DxfVersion::AC1024 {
+    fn table_style_rows(doc: &mut snipe_acadrust::CadDocument, to_flags: bool) {
+        use snipe_acadrust::objects::{ObjectType, TableStyleFlags};
+        if doc.version < snipe_acadrust::DxfVersion::AC1024 {
             return;
         }
         for o in doc.objects.values_mut() {
@@ -1978,19 +1978,19 @@ mod native {
     /// ([`legacy_field_formats`]), which the reader then skipped. They go back into an empty
     /// `Field::format` first, as the reader puts them there under the DXF's own version, so a
     /// DWG before 2007 keeps them too.
-    fn field_formats(doc: &mut acadrust::CadDocument, legacy: &[(acadrust::Handle, String)]) {
+    fn field_formats(doc: &mut snipe_acadrust::CadDocument, legacy: &[(snipe_acadrust::Handle, String)]) {
         for (handle, format) in legacy {
-            if let Some(acadrust::objects::ObjectType::Field(f)) = doc.objects.get_mut(handle)
+            if let Some(snipe_acadrust::objects::ObjectType::Field(f)) = doc.objects.get_mut(handle)
                 && f.format.is_empty()
             {
                 f.format.clone_from(format);
             }
         }
-        if doc.version < acadrust::DxfVersion::AC1021 {
+        if doc.version < snipe_acadrust::DxfVersion::AC1021 {
             return;
         }
         for o in doc.objects.values_mut() {
-            let acadrust::objects::ObjectType::Field(f) = o else { continue };
+            let snipe_acadrust::objects::ObjectType::Field(f) = o else { continue };
             if f.value.format.is_empty() && !f.format.is_empty() {
                 f.value.format = f.format.clone();
             }
@@ -2005,10 +2005,10 @@ mod native {
     /// 2025 AUDIT drops such a 2004 (AC1018) style as an invalid, doubly owned dictionary entry,
     /// then clears `CMLEADERSTYLE` (#2875). acadrust adds it itself from hakanaktt/acadrust#351;
     /// this fix-up can go when CADCraft moves to a release with it.
-    pub(super) fn mleader_style_versions(doc: &mut acadrust::CadDocument) {
-        use acadrust::objects::ObjectType;
-        use acadrust::xdata::{ExtendedDataRecord, XDataValue};
-        if doc.version >= acadrust::DxfVersion::AC1024 {
+    pub(super) fn mleader_style_versions(doc: &mut snipe_acadrust::CadDocument) {
+        use snipe_acadrust::objects::ObjectType;
+        use snipe_acadrust::xdata::{ExtendedDataRecord, XDataValue};
+        if doc.version >= snipe_acadrust::DxfVersion::AC1024 {
             return;
         }
         // The APPID goes in whenever there is a style: one read with the xdata but no APPID would
@@ -2016,7 +2016,7 @@ mod native {
         if !doc.objects.values().any(|o| matches!(o, ObjectType::MultiLeaderStyle(_))) {
             return;
         }
-        let styles: Vec<acadrust::Handle> = doc
+        let styles: Vec<snipe_acadrust::Handle> = doc
             .objects
             .iter()
             .filter(|(h, o)| {
@@ -2025,7 +2025,7 @@ mod native {
             .map(|(h, _)| *h)
             .collect();
         if !doc.app_ids.contains(MLEADER_VERSION_APP) {
-            let mut app = acadrust::tables::AppId::new(MLEADER_VERSION_APP);
+            let mut app = snipe_acadrust::tables::AppId::new(MLEADER_VERSION_APP);
             app.handle = doc.allocate_handle();
             let _ = doc.app_ids.add(app);
         }
@@ -2040,9 +2040,9 @@ mod native {
     /// common dimension data), which acadrust keeps no copy of from DXF: it is set here as
     /// CADCraft's DXF writer always sets it (#1094). Bit 0, the opposite of group 70's bit 128,
     /// acadrust 0.6.6 reads and writes itself.
-    fn dimension_flags(doc: &mut acadrust::CadDocument) {
+    fn dimension_flags(doc: &mut snipe_acadrust::CadDocument) {
         for e in doc.entities_mut() {
-            let acadrust::entities::EntityType::Dimension(d) = e else { continue };
+            let snipe_acadrust::entities::EntityType::Dimension(d) = e else { continue };
             d.base_mut().dwg_flags_byte |= 0x02;
         }
     }
@@ -2058,12 +2058,12 @@ mod native {
     /// Every component a definition reaches (directly, or through compound and point
     /// components) is kept, as are the definitions; dictionary entries that named a dropped
     /// component go with it. Returns how many were left out.
-    fn drop_orphaned_dgn_components(doc: &mut acadrust::CadDocument) -> usize {
-        use acadrust::objects::{DgnLineStyleData, ObjectType};
+    fn drop_orphaned_dgn_components(doc: &mut snipe_acadrust::CadDocument) -> usize {
+        use snipe_acadrust::objects::{DgnLineStyleData, ObjectType};
         use std::collections::{HashMap, HashSet};
         // Each component's references, and the definitions' root components to start from.
-        let mut refs: HashMap<acadrust::Handle, Vec<acadrust::Handle>> = HashMap::new();
-        let mut stack: Vec<acadrust::Handle> = Vec::new();
+        let mut refs: HashMap<snipe_acadrust::Handle, Vec<snipe_acadrust::Handle>> = HashMap::new();
+        let mut stack: Vec<snipe_acadrust::Handle> = Vec::new();
         for (h, o) in &doc.objects {
             let ObjectType::DgnLineStyle(ls) = o else { continue };
             match &ls.data {
@@ -2078,7 +2078,7 @@ mod native {
             return 0;
         }
         // Each component is visited once, so cycles and shared subtrees end.
-        let mut used: HashSet<acadrust::Handle> = HashSet::new();
+        let mut used: HashSet<snipe_acadrust::Handle> = HashSet::new();
         while let Some(h) = stack.pop() {
             if let Some(r) = refs.get(&h)
                 && used.insert(h)
@@ -2086,7 +2086,7 @@ mod native {
                 stack.extend(r.iter().copied());
             }
         }
-        let orphans: HashSet<acadrust::Handle> = refs.into_keys().filter(|h| !used.contains(h)).collect();
+        let orphans: HashSet<snipe_acadrust::Handle> = refs.into_keys().filter(|h| !used.contains(h)).collect();
         if orphans.is_empty() {
             return 0;
         }
@@ -2105,10 +2105,10 @@ mod native {
 
     /// The old fixed-property layout cannot be written faithfully as DWG 2007 (#3240).
     /// Inspect the original tags: an explicitly present zero 176/177 group is still modern.
-    pub(super) fn fixed_visualstyles(dxf: &[u8], doc: &acadrust::CadDocument) -> Result<std::collections::HashSet<acadrust::Handle>, String> {
-        use acadrust::objects::ObjectType;
+    pub(super) fn fixed_visualstyles(dxf: &[u8], doc: &snipe_acadrust::CadDocument) -> Result<std::collections::HashSet<snipe_acadrust::Handle>, String> {
+        use snipe_acadrust::objects::ObjectType;
         let mut fixed = std::collections::HashSet::new();
-        if doc.version != acadrust::DxfVersion::AC1021 || !doc.objects.values().any(|o| matches!(o, ObjectType::VisualStyle(_))) {
+        if doc.version != snipe_acadrust::DxfVersion::AC1021 || !doc.objects.values().any(|o| matches!(o, ObjectType::VisualStyle(_))) {
             return Ok(fixed);
         }
         let keep = |record: &VisualStyleRecord, fixed: &mut std::collections::HashSet<_>| {
@@ -2158,7 +2158,7 @@ mod native {
     #[derive(Default)]
     struct VisualStyleRecord {
         candidate: bool,
-        handle: Option<acadrust::Handle>,
+        handle: Option<snipe_acadrust::Handle>,
         handle_seen: bool,
         visual_style: bool,
         fixed: bool,
@@ -2172,7 +2172,7 @@ mod native {
             }
             if tag.code == 5 && !self.handle_seen {
                 self.handle_seen = true;
-                self.handle = tag.str_ref().and_then(|h| u64::from_str_radix(h.trim(), 16).ok().map(acadrust::Handle::new));
+                self.handle = tag.str_ref().and_then(|h| u64::from_str_radix(h.trim(), 16).ok().map(snipe_acadrust::Handle::new));
             }
             if tag.code == 100 {
                 self.visual_style = tag.str_ref() == Some("AcDbVisualStyle");
@@ -2183,13 +2183,13 @@ mod native {
         }
     }
 
-    fn clear_style_handle(handle: &mut acadrust::Handle, removed: &std::collections::HashSet<acadrust::Handle>) {
+    fn clear_style_handle(handle: &mut snipe_acadrust::Handle, removed: &std::collections::HashSet<snipe_acadrust::Handle>) {
         if removed.contains(handle) {
-            *handle = acadrust::Handle::NULL;
+            *handle = snipe_acadrust::Handle::NULL;
         }
     }
 
-    fn clear_style_common(common: &mut acadrust::entities::EntityCommon, removed: &std::collections::HashSet<acadrust::Handle>) {
+    fn clear_style_common(common: &mut snipe_acadrust::entities::EntityCommon, removed: &std::collections::HashSet<snipe_acadrust::Handle>) {
         for handle in [&mut common.full_visual_style_handle, &mut common.face_visual_style_handle, &mut common.edge_visual_style_handle] {
             if handle.is_some_and(|h| removed.contains(&h)) {
                 *handle = None;
@@ -2197,8 +2197,8 @@ mod native {
         }
     }
 
-    fn clear_style_object(object: &mut acadrust::objects::ObjectType, removed: &std::collections::HashSet<acadrust::Handle>) {
-        use acadrust::objects::ObjectType;
+    fn clear_style_object(object: &mut snipe_acadrust::objects::ObjectType, removed: &std::collections::HashSet<snipe_acadrust::Handle>) {
+        use snipe_acadrust::objects::ObjectType;
         match object {
             ObjectType::Dictionary(d) => {
                 let mut keys: std::collections::HashSet<String> =
@@ -2222,7 +2222,7 @@ mod native {
         }
     }
 
-    fn clear_style_references(doc: &mut acadrust::CadDocument, removed: &std::collections::HashSet<acadrust::Handle>) {
+    fn clear_style_references(doc: &mut snipe_acadrust::CadDocument, removed: &std::collections::HashSet<snipe_acadrust::Handle>) {
         if removed.is_empty() {
             return;
         }
@@ -2237,7 +2237,7 @@ mod native {
         }
         for entity in doc.entities_mut() {
             clear_style_common(entity.common_mut(), removed);
-            if let acadrust::entities::EntityType::Viewport(viewport) = entity {
+            if let snipe_acadrust::entities::EntityType::Viewport(viewport) = entity {
                 clear_style_handle(&mut viewport.visual_style_handle, removed);
                 clear_style_handle(&mut viewport.shade_plot_handle, removed);
             }
@@ -2249,18 +2249,18 @@ mod native {
     /// for one of them (0.6.3 left them out); CADCraft already tells the user which entity types
     /// a DWG doesn't keep (`not_saved`), so the rest of the drawing is written. Returns how many
     /// records of each DXF type were left out, so a save can say so.
-    pub(super) fn drop_unwritable(doc: &mut acadrust::CadDocument, fixed_styles: &std::collections::HashSet<acadrust::Handle>) -> super::Unwritten {
+    pub(super) fn drop_unwritable(doc: &mut snipe_acadrust::CadDocument, fixed_styles: &std::collections::HashSet<snipe_acadrust::Handle>) -> super::Unwritten {
         let version = doc.version;
         let mut dropped = super::Unwritten::new();
         let mut count = |name: &str| {
             let n = dropped.entry(name.trim().to_ascii_uppercase()).or_insert(0);
             *n = n.saturating_add(1);
         };
-        let unwritable: Vec<acadrust::Handle> = doc
+        let unwritable: Vec<snipe_acadrust::Handle> = doc
             .entities()
             .filter_map(|e| match e {
-                acadrust::entities::EntityType::Unknown(u)
-                    if u.raw_dwg_data.is_none() || u.dwg_source_version.is_some_and(|v| v != version) || version == acadrust::DxfVersion::AC1009 =>
+                snipe_acadrust::entities::EntityType::Unknown(u)
+                    if u.raw_dwg_data.is_none() || u.dwg_source_version.is_some_and(|v| v != version) || version == snipe_acadrust::DxfVersion::AC1009 =>
                 {
                     count(&u.dxf_name);
                     Some(u.common.handle)
@@ -2271,16 +2271,16 @@ mod native {
         for h in &unwritable {
             doc.remove_entity(*h);
         }
-        let objects: Vec<acadrust::Handle> = doc
+        let objects: Vec<snipe_acadrust::Handle> = doc
             .objects
             .iter()
             .filter_map(|(h, o)| match o {
-                acadrust::objects::ObjectType::VisualStyle(_) if version == acadrust::DxfVersion::AC1021 && fixed_styles.contains(h) => {
+                snipe_acadrust::objects::ObjectType::VisualStyle(_) if version == snipe_acadrust::DxfVersion::AC1021 && fixed_styles.contains(h) => {
                     count("VISUALSTYLE");
                     Some(*h)
                 }
-                acadrust::objects::ObjectType::Unknown { type_name, raw_dwg_data, raw_dwg_version, .. }
-                    if raw_dwg_data.is_none() || raw_dwg_version.is_some_and(|v| v != version) || version == acadrust::DxfVersion::AC1009 =>
+                snipe_acadrust::objects::ObjectType::Unknown { type_name, raw_dwg_data, raw_dwg_version, .. }
+                    if raw_dwg_data.is_none() || raw_dwg_version.is_some_and(|v| v != version) || version == snipe_acadrust::DxfVersion::AC1009 =>
                 {
                     count(type_name);
                     Some(*h)
@@ -2298,7 +2298,7 @@ mod native {
 
     /// Header variables the DWG reader fills in but acadrust's DXF writer (0.6.3) leaves out of
     /// the HEADER section: (name, group code, value).
-    fn unwritten_header_vars(h: &acadrust::document::HeaderVariables) -> [(&'static str, i32, String); 7] {
+    fn unwritten_header_vars(h: &snipe_acadrust::document::HeaderVariables) -> [(&'static str, i32, String); 7] {
         [
             // DWG holds radians; `$ANGBASE` is in degrees.
             ("$ANGBASE", 50, h.angle_base.to_degrees().to_string()),
@@ -2314,7 +2314,7 @@ mod native {
     /// Add the [`unwritten_header_vars`] to the HEADER section of acadrust's DXF text, before its
     /// ENDSEC; a variable the writer already wrote is left alone. Text of another layout than
     /// acadrust's (`  0\r\nSECTION\r\n  2\r\nHEADER\r\n` … `  0\r\nENDSEC\r\n`) is returned unchanged.
-    fn add_header_vars(mut dxf: Vec<u8>, h: &acadrust::document::HeaderVariables) -> Vec<u8> {
+    fn add_header_vars(mut dxf: Vec<u8>, h: &snipe_acadrust::document::HeaderVariables) -> Vec<u8> {
         const START: &[u8] = b"  0\r\nSECTION\r\n  2\r\nHEADER\r\n";
         const END: &[u8] = b"\r\n  0\r\nENDSEC\r\n";
         if !dxf.starts_with(START) {
@@ -2346,14 +2346,14 @@ mod native {
     /// past `limit` bytes (a later, smaller one still goes back). A key is written in the drawing's
     /// code page before AC1021, with a caret escaped as an XRECORD string is, so the DXF reader's
     /// `^ ` decoding gives the key back. The OBJECTS section is indexed once.
-    fn add_purge_preventers(mut dxf: Vec<u8>, doc: &acadrust::CadDocument, limit: usize) -> Vec<u8> {
-        use acadrust::objects::{DynamicBlockData, ObjectType};
+    fn add_purge_preventers(mut dxf: Vec<u8>, doc: &snipe_acadrust::CadDocument, limit: usize) -> Vec<u8> {
+        use snipe_acadrust::objects::{DynamicBlockData, ObjectType};
         let preventer = |name: &str| {
             let plain = !name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
             let n: String = name.chars().filter(char::is_ascii_alphanumeric).map(|c| c.to_ascii_uppercase()).collect();
             plain && n.starts_with("ACDBDYNAMICBLOCKPURGEPREVENTER")
         };
-        let mut found: Vec<(acadrust::Handle, &str, &acadrust::objects::DynamicBlockObject)> = Vec::new();
+        let mut found: Vec<(snipe_acadrust::Handle, &str, &snipe_acadrust::objects::DynamicBlockObject)> = Vec::new();
         for (h, o) in &doc.objects {
             let ObjectType::Dictionary(d) = o else { continue };
             for (key, e) in &d.entries {
@@ -2379,7 +2379,7 @@ mod native {
         let mut restored = std::collections::HashSet::new();
         let mut records = String::new();
         let mut added = 0usize;
-        let hex = |h: acadrust::Handle| format!("{:X}", h.value());
+        let hex = |h: snipe_acadrust::Handle| format!("{:X}", h.value());
         for (dict, key, p) in found {
             let DynamicBlockData::Representation(r) = &p.data else { continue };
             let handle = hex(p.handle);
@@ -2390,10 +2390,10 @@ mod native {
             let Some(&at) = index.dictionaries.get(&hex(dict)) else { continue };
             let mut entry = Vec::new();
             {
-                use acadrust::io::dxf::{DxfStreamWriter, DxfTextWriter};
+                use snipe_acadrust::io::dxf::{DxfStreamWriter, DxfTextWriter};
                 let mut writer = DxfTextWriter::new(&mut entry);
-                if doc.version < acadrust::DxfVersion::AC1021
-                    && let Some(encoding) = acadrust::io::dxf::code_page::encoding_from_code_page(&doc.header.code_page)
+                if doc.version < snipe_acadrust::DxfVersion::AC1021
+                    && let Some(encoding) = snipe_acadrust::io::dxf::code_page::encoding_from_code_page(&doc.header.code_page)
                 {
                     writer.set_encoding(encoding);
                 }
@@ -2497,7 +2497,7 @@ mod native {
     /// HEADER section's ENDSEC with two-byte group codes, values as 8-byte doubles (codes 40, 50)
     /// or 2-byte integers (code 70), little-endian; a variable already written is left alone.
     /// Data of another layout (no sentinel, or a HEADER section not first) is returned unchanged.
-    fn add_header_vars_binary(mut dxf: Vec<u8>, h: &acadrust::document::HeaderVariables) -> Vec<u8> {
+    fn add_header_vars_binary(mut dxf: Vec<u8>, h: &snipe_acadrust::document::HeaderVariables) -> Vec<u8> {
         const START: &[u8] = b"AutoCAD Binary DXF\r\n\x1a\0\0\0SECTION\0\x02\0HEADER\0";
         const END: &[u8] = b"\0\0ENDSEC\0";
         if !dxf.starts_with(START) {
@@ -2555,7 +2555,7 @@ mod native {
     }
 
     /// Oldest DWG version written; older DXF input is written as this version.
-    const MIN_DWG_VERSION: acadrust::DxfVersion = acadrust::DxfVersion::AC1018;
+    const MIN_DWG_VERSION: snipe_acadrust::DxfVersion = snipe_acadrust::DxfVersion::AC1018;
 
     /// Convert DXF bytes into a DWG file of the DXF's version, and at least `AutoCAD` 2004
     /// (AC1018).
@@ -2610,8 +2610,8 @@ mod native {
         kept: Option<&str>,
         options: LimitOptions,
     ) -> Result<(Vec<u8>, super::Unwritten), String> {
-        let kept = kept.map(|k| acadrust::DxfVersion::from_version_string(k.trim().to_ascii_uppercase().as_str()));
-        let kept = kept.filter(|k| *k != acadrust::DxfVersion::Unknown);
+        let kept = kept.map(|k| snipe_acadrust::DxfVersion::from_version_string(k.trim().to_ascii_uppercase().as_str()));
+        let kept = kept.filter(|k| *k != snipe_acadrust::DxfVersion::Unknown);
         convert(dxf, Some(writable(version)?), kept, options)
     }
 
@@ -2635,16 +2635,16 @@ mod native {
     }
 
     /// The DWG version for a code from [`super::VERSIONS`].
-    fn writable(version: &str) -> Result<acadrust::DxfVersion, String> {
+    fn writable(version: &str) -> Result<snipe_acadrust::DxfVersion, String> {
         Ok(match version.trim().to_ascii_uppercase().as_str() {
-            "AC1012" => acadrust::DxfVersion::AC1012,
-            "AC1014" => acadrust::DxfVersion::AC1014,
-            "AC1015" => acadrust::DxfVersion::AC1015,
-            "AC1018" => acadrust::DxfVersion::AC1018,
-            "AC1021" => acadrust::DxfVersion::AC1021,
-            "AC1024" => acadrust::DxfVersion::AC1024,
-            "AC1027" => acadrust::DxfVersion::AC1027,
-            "AC1032" => acadrust::DxfVersion::AC1032,
+            "AC1012" => snipe_acadrust::DxfVersion::AC1012,
+            "AC1014" => snipe_acadrust::DxfVersion::AC1014,
+            "AC1015" => snipe_acadrust::DxfVersion::AC1015,
+            "AC1018" => snipe_acadrust::DxfVersion::AC1018,
+            "AC1021" => snipe_acadrust::DxfVersion::AC1021,
+            "AC1024" => snipe_acadrust::DxfVersion::AC1024,
+            "AC1027" => snipe_acadrust::DxfVersion::AC1027,
+            "AC1032" => snipe_acadrust::DxfVersion::AC1032,
             _ => return Err(super::unsupported(version)),
         })
     }
@@ -2655,22 +2655,22 @@ mod native {
     /// are first decoded with the code page the DXF declares. The code-page escapes an older DXF
     /// writes (`\U+XXXX`, `\M+`; CADCraft's R2000 DXF is ASCII with such escapes) stay: `convert`
     /// decodes them once its own scans are done ([`decode_escapes`]).
-    pub(super) fn declare_version(dxf: &[u8], kept: acadrust::DxfVersion) -> Option<Vec<u8>> {
+    pub(super) fn declare_version(dxf: &[u8], kept: snipe_acadrust::DxfVersion) -> Option<Vec<u8>> {
         if dxf.starts_with(b"AutoCAD Binary DXF") {
             return None;
         }
         let (_, declared) = header_value(dxf, b"$ACADVER")?;
-        let declared = acadrust::DxfVersion::from_version_string(std::str::from_utf8(declared).ok()?);
+        let declared = snipe_acadrust::DxfVersion::from_version_string(std::str::from_utf8(declared).ok()?);
         if declared >= kept {
             return None;
         }
-        let text: std::borrow::Cow<'_, [u8]> = if dxf.is_ascii() || kept < acadrust::DxfVersion::AC1021 {
+        let text: std::borrow::Cow<'_, [u8]> = if dxf.is_ascii() || kept < snipe_acadrust::DxfVersion::AC1021 {
             std::borrow::Cow::Borrowed(dxf)
         } else {
             // As acadrust decodes an older DXF: by its code page, Windows-1252 for one it doesn't
             // know; a code page that names UTF-8 needs no decoding.
             let (_, code_page) = header_value(dxf, b"$DWGCODEPAGE")?;
-            match acadrust::io::dxf::code_page::encoding_from_code_page(std::str::from_utf8(code_page).ok()?) {
+            match snipe_acadrust::io::dxf::code_page::encoding_from_code_page(std::str::from_utf8(code_page).ok()?) {
                 Some(encoding) => {
                     let (text, errors) = encoding.decode_without_bom_handling(dxf);
                     if errors {
@@ -2699,7 +2699,7 @@ mod native {
     /// `^M`, so no value is cut in two and the reader of a later DXF reads the same text. Each of
     /// those escapes is at least 7 bytes, so the text does not get longer.
     pub(super) fn decode_escapes(s: &str) -> Option<String> {
-        use acadrust::io::dxf::code_page::{decode_legacy_escapes, has_legacy_escape};
+        use snipe_acadrust::io::dxf::code_page::{decode_legacy_escapes, has_legacy_escape};
         if !has_legacy_escape(s) {
             return None;
         }
@@ -2730,7 +2730,7 @@ mod native {
     /// [`declare_version`] made an older DXF read as 2007 or later, a field the DXF wrote itself
     /// would lose its format; a field carried over from a 2007+ file has none and keeps its own
     /// `value.format`.
-    fn legacy_field_formats(dxf: &[u8]) -> Vec<(acadrust::Handle, String)> {
+    fn legacy_field_formats(dxf: &[u8]) -> Vec<(snipe_acadrust::Handle, String)> {
         let Some(pairs) = super::proxy_transport::text_pairs(dxf) else { return Vec::new() };
         let mut formats = Vec::new();
         let (mut in_field, mut handle, mut format, mut past) = (false, None, None, false);
@@ -2744,7 +2744,7 @@ mod native {
                     in_field = value == "FIELD" || value == "ACDBFIELD";
                     (handle, format, past) = (None, None, false);
                 }
-                5 if in_field && handle.is_none() => handle = u64::from_str_radix(value.trim(), 16).ok().map(acadrust::Handle::new),
+                5 if in_field && handle.is_none() => handle = u64::from_str_radix(value.trim(), 16).ok().map(snipe_acadrust::Handle::new),
                 4 if in_field && !past && format.is_none() => format = Some(value),
                 91 if in_field => past = true,
                 _ => {}
@@ -2781,7 +2781,7 @@ mod native {
     /// The current dimension and text styles' names from their handles: a DWG stores the
     /// handles, and the reader leaves the names at "Standard", so a drawing reopened from DWG
     /// lost its current dimension style (#1051).
-    fn current_style_names(doc: &mut acadrust::CadDocument) {
+    fn current_style_names(doc: &mut snipe_acadrust::CadDocument) {
         let h = doc.header.current_dimstyle_handle;
         if let Some(n) = doc.dim_styles.iter().find(|ds| ds.handle == h && !h.is_null()).map(|ds| ds.name.clone()) {
             doc.header.current_dimstyle_name = n;
@@ -2795,7 +2795,7 @@ mod native {
     /// The current dimension style (`$DIMSTYLE`) by its name: the DXF gives the name, and the
     /// handle read with it needn't be the style's in the document, in which case the DWG writer
     /// fell back to Standard and `AutoCAD` opened the drawing with Standard current (#1051).
-    fn current_dimstyle(doc: &mut acadrust::CadDocument) {
+    fn current_dimstyle(doc: &mut snipe_acadrust::CadDocument) {
         let name = doc.header.current_dimstyle_name.clone();
         if let Some(h) = doc.dim_styles.iter().find(|ds| ds.name.eq_ignore_ascii_case(&name)).map(|ds| ds.handle) {
             doc.header.current_dimstyle_handle = h;
@@ -2805,7 +2805,7 @@ mod native {
     /// The current text style (`$TEXTSTYLE`) by its name, the same way as [`current_dimstyle`]:
     /// the handle read with the DXF needn't be the style's in the document, in which case the DWG
     /// writer fell back to Standard and `AutoCAD` opened the drawing with Standard current (#1650).
-    fn current_text_style(doc: &mut acadrust::CadDocument) {
+    fn current_text_style(doc: &mut snipe_acadrust::CadDocument) {
         let name = doc.header.current_text_style_name.clone();
         if let Some(h) = doc.text_styles.iter().find(|ts| ts.name.eq_ignore_ascii_case(&name)).map(|ts| ts.handle) {
             doc.header.current_text_style_handle = h;
@@ -2816,7 +2816,7 @@ mod native {
     const ROW_NAMES: [&str; 3] = ["_TITLE", "_HEADER", "_DATA"];
 
     /// Whether a table style carries no cell style named `name` (cell style names ignore case).
-    fn missing(s: &acadrust::objects::TableStyle, name: &str) -> bool {
+    fn missing(s: &snipe_acadrust::objects::TableStyle, name: &str) -> bool {
         !s.modern_overrides.iter().any(|(_, o)| o.name.eq_ignore_ascii_case(name))
     }
 
@@ -2824,7 +2824,7 @@ mod native {
     /// keeps only 64 cell styles per table style, so a style with no room for every missing row gets
     /// none (nothing added, nothing dropped; the rows it has still get their margins, see
     /// [`table_style_row_margins`]) and the drawing still converts.
-    fn gets_rows(s: &acadrust::objects::TableStyle) -> bool {
+    fn gets_rows(s: &snipe_acadrust::objects::TableStyle) -> bool {
         let missing_rows = ROW_NAMES.iter().filter(|n| missing(s, n)).count();
         missing_rows > 0 && s.modern_overrides.len().saturating_add(missing_rows) <= 64
     }
@@ -2847,7 +2847,7 @@ mod native {
 
     /// What the DWG writer's own default base cell style carries for the style: its margins, and
     /// [`ROW_SPACING`]. Rows added to a style whose base carries no margins get these.
-    fn default_base(s: &acadrust::objects::TableStyle) -> Margins {
+    fn default_base(s: &snipe_acadrust::objects::TableStyle) -> Margins {
         Margins {
             vertical: s.vertical_margin,
             horizontal: s.horizontal_margin,
@@ -2863,7 +2863,7 @@ mod native {
     /// overrides (the writer writes nothing past the data flags otherwise, as after reading a DWG
     /// whose base has none), or the writer's default base ([`default_base`]) when it has none.
     /// `None` when the base it emits has no margins: there is nothing to copy to a row then.
-    fn base_margins(s: &acadrust::objects::TableStyle) -> Option<Margins> {
+    fn base_margins(s: &snipe_acadrust::objects::TableStyle) -> Option<Margins> {
         let Some(m) = &s.modern_style else { return Some(default_base(s)) };
         let c = &m.cell_style;
         (c.data_flags != 0 && c.margin_override_flags != 0).then_some(Margins {
@@ -2880,7 +2880,7 @@ mod native {
     /// exactly so (the DWG reader applies each in turn, so the last decides), else the first one
     /// spelled in another case (cell style names ignore case; the reader only takes the exact
     /// spelling for the row).
-    fn row_indices(s: &acadrust::objects::TableStyle, name: &str) -> Vec<usize> {
+    fn row_indices(s: &snipe_acadrust::objects::TableStyle, name: &str) -> Vec<usize> {
         let at = |exact: bool| -> Vec<usize> {
             let same = |n: &str| if exact { n == name } else { n.eq_ignore_ascii_case(name) };
             s.modern_overrides.iter().enumerate().filter(|(_, (_, o))| same(&o.name)).map(|(i, _)| i).collect()
@@ -2893,7 +2893,7 @@ mod native {
     /// the DWG writer and reader judge them (any nonzero `margin_override_flags`), or has no cell
     /// style data at all (`data_flags` 0: the writer leaves everything past the flag out, so the
     /// row sets nothing and the base cell style, which carries the style's margins, applies).
-    fn has_margins(c: &acadrust::objects::TableCellStyleData) -> bool {
+    fn has_margins(c: &snipe_acadrust::objects::TableCellStyleData) -> bool {
         c.data_flags == 0 || c.margin_override_flags != 0
     }
 
@@ -2902,7 +2902,7 @@ mod native {
     /// not the title row), or it has no margins ([`has_margins`]; the writer then reads the style's
     /// margins as 0.06) and the style's base has margins to give it ([`base_margins`]). Every row
     /// of a name is looked at, not only the first.
-    fn rows_need_work(s: &acadrust::objects::TableStyle) -> bool {
+    fn rows_need_work(s: &snipe_acadrust::objects::TableStyle) -> bool {
         let fillable = base_margins(s).is_some();
         ROW_NAMES.iter().any(|n| {
             row_indices(s, n)
@@ -2941,17 +2941,17 @@ mod native {
     /// own. A style with no room for all its missing rows (64 cell styles at most) gets none, and
     /// is otherwise changed only as above. An `Err` means a style has no free cell style id (not
     /// possible short of two billion cell styles).
-    fn table_style_row_margins(doc: &mut acadrust::CadDocument) -> Result<(), String> {
+    fn table_style_row_margins(doc: &mut snipe_acadrust::CadDocument) -> Result<(), String> {
         table_style_row_margins_up_to(doc, i32::MAX)
     }
 
     /// [`table_style_row_margins`] with cell style ids numbered up to `max_id` at most.
-    fn table_style_row_margins_up_to(doc: &mut acadrust::CadDocument, max_id: i32) -> Result<(), String> {
-        use acadrust::objects::{
+    fn table_style_row_margins_up_to(doc: &mut snipe_acadrust::CadDocument, max_id: i32) -> Result<(), String> {
+        use snipe_acadrust::objects::{
             NamedTableCellStyle, ObjectType, RowCellStyle, TableCellBorder, TableCellStyleData, TableContentFormat, TableGridFormat,
         };
-        use acadrust::types::{Color, Handle};
-        if doc.version < acadrust::DxfVersion::AC1024 {
+        use snipe_acadrust::types::{Color, Handle};
+        if doc.version < snipe_acadrust::DxfVersion::AC1024 {
             return Ok(());
         }
         // The text styles the added rows name that have no handle: the writer gives them one
@@ -3103,7 +3103,7 @@ mod native {
 
     /// Table style rows' text style handles from their names, else Standard. acadrust 0.6.6
     /// writes a pre-R2010 row without a handle as null, which ZWCAD's AUDIT reports (#2871).
-    pub(super) fn table_style_text_styles(doc: &mut acadrust::CadDocument) {
+    pub(super) fn table_style_text_styles(doc: &mut snipe_acadrust::CadDocument) {
         // Names uppercased as acadrust's tables key them; the first style of a name wins.
         let handles: std::collections::HashSet<_> = doc.text_styles.iter().map(|ts| ts.handle).collect();
         let mut by_name = std::collections::HashMap::new();
@@ -3112,7 +3112,7 @@ mod native {
         }
         let standard = by_name.get("STANDARD").copied();
         for o in doc.objects.values_mut() {
-            let acadrust::objects::ObjectType::TableStyle(s) = o else { continue };
+            let snipe_acadrust::objects::ObjectType::TableStyle(s) = o else { continue };
             for row in [&mut s.data_row_style, &mut s.header_row_style, &mut s.title_row_style] {
                 if row.text_style_handle.is_some_and(|h| handles.contains(&h)) {
                     continue;
@@ -3175,21 +3175,21 @@ mod native {
     /// DXF): its proxies' numbers can't be mapped, and kept as they are they would name the
     /// wrong classes and the ODA would refuse the file. Returns the proxies left out, by DXF type, for
     /// what the DWG writer left out ([`super::Unwritten`]).
-    fn proxy_classes(doc: &mut acadrust::CadDocument, classes: Option<&[String]>) -> super::Unwritten {
+    fn proxy_classes(doc: &mut snipe_acadrust::CadDocument, classes: Option<&[String]>) -> super::Unwritten {
         let classes = match classes {
-            Some(c) if doc.version >= acadrust::DxfVersion::AC1027 => c,
+            Some(c) if doc.version >= snipe_acadrust::DxfVersion::AC1027 => c,
             _ => {
-                let entities: Vec<acadrust::Handle> = doc
+                let entities: Vec<snipe_acadrust::Handle> = doc
                     .entities()
                     .filter_map(|e| match e {
-                        acadrust::entities::EntityType::Extended(x) if matches!(x.data, acadrust::entities::ExtendedEntityData::Proxy(_)) => {
+                        snipe_acadrust::entities::EntityType::Extended(x) if matches!(x.data, snipe_acadrust::entities::ExtendedEntityData::Proxy(_)) => {
                             Some(x.common.handle)
                         }
                         _ => None,
                     })
                     .collect();
-                let objects: Vec<acadrust::Handle> =
-                    doc.objects.iter().filter_map(|(h, o)| matches!(o, acadrust::objects::ObjectType::ProxyObject(_)).then_some(*h)).collect();
+                let objects: Vec<snipe_acadrust::Handle> =
+                    doc.objects.iter().filter_map(|(h, o)| matches!(o, snipe_acadrust::objects::ObjectType::ProxyObject(_)).then_some(*h)).collect();
                 for h in &entities {
                     doc.remove_entity(*h);
                 }
@@ -3212,25 +3212,25 @@ mod native {
             }
             doc.classes.get_by_name(name).map(|c| i32::from(c.class_number))
         };
-        let objects: Vec<(acadrust::Handle, Option<i32>)> = doc
+        let objects: Vec<(snipe_acadrust::Handle, Option<i32>)> = doc
             .objects
             .iter()
             .filter_map(|(h, o)| match o {
-                acadrust::objects::ObjectType::ProxyObject(p) => Some((*h, number(p.class_id))),
+                snipe_acadrust::objects::ObjectType::ProxyObject(p) => Some((*h, number(p.class_id))),
                 _ => None,
             })
             .collect();
-        let entities: Vec<(acadrust::Handle, Option<i32>)> = doc
+        let entities: Vec<(snipe_acadrust::Handle, Option<i32>)> = doc
             .entities()
             .filter_map(|e| match e {
-                acadrust::entities::EntityType::Extended(x) => match &x.data {
-                    acadrust::entities::ExtendedEntityData::Proxy(p) => Some((x.common.handle, number(p.class_id))),
+                snipe_acadrust::entities::EntityType::Extended(x) => match &x.data {
+                    snipe_acadrust::entities::ExtendedEntityData::Proxy(p) => Some((x.common.handle, number(p.class_id))),
                     _ => None,
                 },
                 _ => None,
             })
             .collect();
-        let unmapped = |list: &[(acadrust::Handle, Option<i32>)]| list.iter().filter(|(_, n)| n.is_none()).map(|(h, _)| *h).collect::<Vec<_>>();
+        let unmapped = |list: &[(snipe_acadrust::Handle, Option<i32>)]| list.iter().filter(|(_, n)| n.is_none()).map(|(h, _)| *h).collect::<Vec<_>>();
         let (gone_objects, gone_entities) = (unmapped(&objects), unmapped(&entities));
         for h in &gone_objects {
             doc.objects.remove(h);
@@ -3241,15 +3241,15 @@ mod native {
         let objects = objects.into_iter().filter_map(|(h, n)| Some((h, n?)));
         let entities = entities.into_iter().filter_map(|(h, n)| Some((h, n?)));
         for (h, n) in objects {
-            if let Some(acadrust::objects::ObjectType::ProxyObject(p)) = doc.objects.get_mut(&h) {
+            if let Some(snipe_acadrust::objects::ObjectType::ProxyObject(p)) = doc.objects.get_mut(&h) {
                 p.class_id = n;
             }
         }
-        let entities: std::collections::HashMap<acadrust::Handle, i32> = entities.into_iter().collect();
+        let entities: std::collections::HashMap<snipe_acadrust::Handle, i32> = entities.into_iter().collect();
         for e in doc.entities_mut() {
-            if let acadrust::entities::EntityType::Extended(x) = e {
+            if let snipe_acadrust::entities::EntityType::Extended(x) = e {
                 let Some(n) = entities.get(&x.common.handle).copied() else { continue };
-                if let acadrust::entities::ExtendedEntityData::Proxy(p) = &mut x.data {
+                if let snipe_acadrust::entities::ExtendedEntityData::Proxy(p) = &mut x.data {
                     p.class_id = n;
                 }
             }
@@ -3269,7 +3269,7 @@ mod native {
     /// The current layer (`$CLAYER`) by its name, the same way as [`current_dimstyle`]: a DWG
     /// stores the handle of the layer, and the one read with the DXF needn't be the layer's in
     /// the document, so the drawing reopened with layer "0" current (#2252).
-    fn current_layer(doc: &mut acadrust::CadDocument) {
+    fn current_layer(doc: &mut snipe_acadrust::CadDocument) {
         let name = doc.header.current_layer_name.clone();
         // The table's own lookup compares Unicode case-insensitively ("Survey_Ä" = "Survey_ä").
         if let Some(layer) = doc.layers.get(&name) {
@@ -3280,8 +3280,8 @@ mod native {
     /// `kept`: the version the DXF's carried-over groups were read from ([`dxf_to_dwg_kept_as`]).
     fn convert(
         dxf: &[u8],
-        version: Option<acadrust::DxfVersion>,
-        kept: Option<acadrust::DxfVersion>,
+        version: Option<snipe_acadrust::DxfVersion>,
+        kept: Option<snipe_acadrust::DxfVersion>,
         options: LimitOptions,
     ) -> Result<(Vec<u8>, super::Unwritten), String> {
         let limits = options.limits();
@@ -3305,14 +3305,14 @@ mod native {
         }
         let older = header_value(dxf, b"$ACADVER")
             .and_then(|(_, v)| std::str::from_utf8(v).ok())
-            .is_some_and(|v| acadrust::DxfVersion::from_version_string(v) < acadrust::DxfVersion::AC1021);
+            .is_some_and(|v| snipe_acadrust::DxfVersion::from_version_string(v) < snipe_acadrust::DxfVersion::AC1021);
         // Decoding a code page to UTF-8 can grow the text, so the limit applies again.
         let (data, legacy) = match kept.and_then(|k| declare_version(dxf, k).map(|d| (k, d))) {
             Some((_, d)) if d.len() > limits.max_dxf_bytes => {
                 return Err(too_large(d.len(), " as UTF-8"));
             }
             // Read as 2007 or later, the DXF's own fields lose their formats: restored after.
-            Some((k, d)) => (d, k >= acadrust::DxfVersion::AC1021),
+            Some((k, d)) => (d, k >= snipe_acadrust::DxfVersion::AC1021),
             None => (dxf.to_vec(), false),
         };
         // An older DXF read as 2007 or later: its escapes, decoded by the scans below, are text to
@@ -3326,7 +3326,7 @@ mod native {
         .map_err(|_| "the DXF proxy class conversion failed".to_string())?;
         let data = if escapes { std::str::from_utf8(&data).ok().and_then(decode_escapes).map_or(data, String::into_bytes) } else { data };
         refuse_exhausted_handles(&data)?;
-        let mut doc = std::panic::catch_unwind(move || acadrust::DxfReader::from_reader(Cursor::new(data)).and_then(acadrust::DxfReader::read))
+        let mut doc = std::panic::catch_unwind(move || snipe_acadrust::DxfReader::from_reader(Cursor::new(data)).and_then(snipe_acadrust::DxfReader::read))
             .map_err(|_| "the DXF→DWG conversion failed".to_string())?
             .map_err(|e| format!("DXF: {e}"))?;
         let read_version = doc.version;
@@ -3355,7 +3355,7 @@ mod native {
             // included; otherwise (before 2013, a binary DXF, classes that can't be written back)
             // proxies are matched to classes by name or left out.
             let restored = match source {
-                Some(source) if doc.version >= acadrust::DxfVersion::AC1027 => super::proxy_transport::restore_classes(&mut doc, source),
+                Some(source) if doc.version >= snipe_acadrust::DxfVersion::AC1027 => super::proxy_transport::restore_classes(&mut doc, source),
                 _ => None,
             };
             let proxies = match restored {
@@ -3367,7 +3367,7 @@ mod native {
             field_formats(&mut doc, &legacy);
             margin_error = table_style_row_margins(&mut doc).err();
             mleader_style_versions(&mut doc);
-            table_style_xdata_from_dxf(&mut doc, older || read_version < acadrust::DxfVersion::AC1021)?;
+            table_style_xdata_from_dxf(&mut doc, older || read_version < snipe_acadrust::DxfVersion::AC1021)?;
             dimension_flags(&mut doc);
             heavy_polylines(&mut doc);
             let mut unwritten = drop_unwritable(&mut doc, &fixed_styles);
@@ -3393,7 +3393,7 @@ mod native {
         if doc.next_handle() <= highest_kept_handle(&doc) {
             return Err(HANDLES_EXHAUSTED.to_string());
         }
-        let dwg = std::panic::catch_unwind(AssertUnwindSafe(|| acadrust::DwgWriter::write_to_vec(&doc)))
+        let dwg = std::panic::catch_unwind(AssertUnwindSafe(|| snipe_acadrust::DwgWriter::write_to_vec(&doc)))
             .map_err(|_| "the DWG writer failed on this drawing".to_string())?
             .map_err(|e| format!("DWG write: {e}"))?;
         Ok((dwg, unwritten))
@@ -3442,10 +3442,10 @@ mod native {
     /// file, such as a polyline's VERTEX or SEQEND or an INSERT's ATTRIB, is not counted by
     /// acadrust, so the allocator may be below it without having wrapped. The allocator must stay
     /// above this bound: a count at or below it means a wrap.
-    fn highest_kept_handle(doc: &acadrust::CadDocument) -> u64 {
-        use acadrust::tables::TableEntry;
+    fn highest_kept_handle(doc: &snipe_acadrust::CadDocument) -> u64 {
+        use snipe_acadrust::tables::TableEntry;
         let mut highest = 0u64;
-        let mut keep = |handle: acadrust::Handle| highest = highest.max(handle.value());
+        let mut keep = |handle: snipe_acadrust::Handle| highest = highest.max(handle.value());
         macro_rules! table {
             ($table:expr) => {
                 keep($table.handle());
@@ -3480,9 +3480,9 @@ mod native {
     /// Before R14 (AC1014) a DWG has no LWPOLYLINE, so each one becomes the 2D POLYLINE those
     /// versions have, with the same handle, vertices, bulges, widths, elevation, thickness and
     /// extrusion, as craft-dxf writes it before R14 (`heavy` in `craft-dxf`'s `model/write.rs`).
-    fn heavy_polylines(doc: &mut acadrust::CadDocument) {
-        use acadrust::entities::{EntityType, Polyline2D, PolylineFlags, Vertex2D};
-        if doc.version >= acadrust::DxfVersion::AC1014 {
+    fn heavy_polylines(doc: &mut snipe_acadrust::CadDocument) {
+        use snipe_acadrust::entities::{EntityType, Polyline2D, PolylineFlags, Vertex2D};
+        if doc.version >= snipe_acadrust::DxfVersion::AC1014 {
             return;
         }
         for entity in doc.entities_mut() {
@@ -3493,7 +3493,7 @@ mod native {
                 .vertices
                 .iter()
                 .map(|v| {
-                    let mut vertex = Vertex2D::new(acadrust::types::Vector3::new(v.location.x, v.location.y, p.elevation));
+                    let mut vertex = Vertex2D::new(snipe_acadrust::types::Vector3::new(v.location.x, v.location.y, p.elevation));
                     vertex.bulge = v.bulge;
                     vertex.start_width = v.start_width;
                     vertex.end_width = v.end_width;
@@ -3539,8 +3539,8 @@ mod native {
     /// an AC1032 DWG without it as an error, so every version gets it. A dictionary the drawing
     /// does have keeps its own entries and values. An empty one counts as none: acadrust (0.6.9)
     /// gives every document it starts, a DXF's included, an empty dictionary.
-    fn add_variable_dictionary(doc: &mut acadrust::CadDocument) {
-        use acadrust::objects::ObjectType;
+    fn add_variable_dictionary(doc: &mut snipe_acadrust::CadDocument) {
+        use snipe_acadrust::objects::ObjectType;
         let Some(ObjectType::Dictionary(root)) = doc.objects.get(&doc.header.named_objects_dict_handle) else { return };
         if let Some(handle) = root.get(VARIABLE_DICTIONARY)
             && !matches!(doc.objects.get(&handle), Some(ObjectType::Dictionary(d)) if d.entries.is_empty())
@@ -3569,8 +3569,8 @@ mod native {
     /// (entity mode 0, with its handle). acadrust writes every paper-space entity with mode 1,
     /// "paper space", which `AutoCAD` reads as the `*Paper_Space` block's: everything drawn on a
     /// second layout landed on the first one, and the second stayed empty (#1057).
-    fn other_layout_owners(doc: &mut acadrust::CadDocument) {
-        let others: std::collections::HashSet<acadrust::Handle> = doc
+    fn other_layout_owners(doc: &mut snipe_acadrust::CadDocument) {
+        let others: std::collections::HashSet<snipe_acadrust::Handle> = doc
             .block_records
             .iter()
             .filter(|br| {
@@ -3592,8 +3592,8 @@ mod native {
 
     #[cfg(test)]
     mod purge_preventer_tests {
-        use acadrust::objects::{BlockRepresentationData, DynamicBlockData, DynamicBlockObject, ObjectType};
-        use acadrust::{CadDocument, DxfVersion};
+        use snipe_acadrust::objects::{BlockRepresentationData, DynamicBlockData, DynamicBlockObject, ObjectType};
+        use snipe_acadrust::{CadDocument, DxfVersion};
 
         const NAME: &str = "ACDB_DYNAMICBLOCKPURGEPREVENTER_VERSION";
 
@@ -3602,7 +3602,7 @@ mod native {
         /// either version of the writer.
         fn dxf_without_preventer(doc: &CadDocument) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
             let mut dxf = Vec::new();
-            acadrust::DxfWriter::new(doc).write_to_writer(&mut dxf)?;
+            snipe_acadrust::DxfWriter::new(doc).write_to_writer(&mut dxf)?;
             let head = format!("  0\r\n{NAME}\r\n");
             let Some(start) = dxf.windows(head.len()).position(|w| w == head.as_bytes()) else { return Ok(dxf) };
             let from = start + head.len();
@@ -3664,7 +3664,7 @@ mod native {
         fn a_record_acadrust_wrote_is_not_added_again() -> Result<(), Box<dyn std::error::Error>> {
             let (doc, _) = source(NAME)?;
             let mut dxf = Vec::new();
-            acadrust::DxfWriter::new(&doc).write_to_writer(&mut dxf)?;
+            snipe_acadrust::DxfWriter::new(&doc).write_to_writer(&mut dxf)?;
             let out = super::add_purge_preventers(dxf, &doc, usize::MAX);
             assert_eq!(count(&out, &format!("  0\r\n{NAME}\r\n")), 1);
             Ok(())
@@ -3675,7 +3675,7 @@ mod native {
         #[test]
         fn a_layer_named_objects_is_not_the_objects_section() -> Result<(), Box<dyn std::error::Error>> {
             let (mut doc, _) = source(NAME)?;
-            doc.layers.add(acadrust::tables::Layer::new("OBJECTS"))?;
+            doc.layers.add(snipe_acadrust::tables::Layer::new("OBJECTS"))?;
             let dxf = dxf_without_preventer(&doc)?;
             let out = super::add_purge_preventers(dxf, &doc, usize::MAX);
             let text = String::from_utf8_lossy(&out);
@@ -3762,12 +3762,12 @@ mod native {
     #[cfg(test)]
     mod post_tests {
         use super::*;
-        use acadrust::entities::{CellRange, EntityType, Table};
+        use snipe_acadrust::entities::{CellRange, EntityType, Table};
 
         #[test]
         fn generated_rows_are_removed_but_custom_rows_are_kept() {
-            use acadrust::objects::{NamedTableCellStyle, ObjectType};
-            let mut doc = acadrust::CadDocument::new();
+            use snipe_acadrust::objects::{NamedTableCellStyle, ObjectType};
+            let mut doc = snipe_acadrust::CadDocument::new();
             table_style_row_margins(&mut doc).expect("generate rows");
             for object in doc.objects.values_mut() {
                 let ObjectType::TableStyle(style) = object else { continue };
@@ -3788,8 +3788,8 @@ mod native {
 
         #[test]
         fn built_row_cleanup_preserves_aliases_and_reserved_ids() {
-            use acadrust::objects::{NamedTableCellStyle, ObjectType};
-            let mut doc = acadrust::CadDocument::new();
+            use snipe_acadrust::objects::{NamedTableCellStyle, ObjectType};
+            let mut doc = snipe_acadrust::CadDocument::new();
             table_style_row_margins(&mut doc).expect("generate rows");
             for object in doc.objects.values_mut() {
                 let ObjectType::TableStyle(style) = object else { continue };
@@ -3809,10 +3809,10 @@ mod native {
             assert!(checked > 0);
         }
 
-        fn doc_with_table(rows: usize, cols: usize, ranges: usize) -> acadrust::CadDocument {
-            let mut t = Table::new(acadrust::types::Vector3::new(0.0, 0.0, 0.0), rows, cols);
+        fn doc_with_table(rows: usize, cols: usize, ranges: usize) -> snipe_acadrust::CadDocument {
+            let mut t = Table::new(snipe_acadrust::types::Vector3::new(0.0, 0.0, 0.0), rows, cols);
             t.merged_ranges = (0..ranges).map(|_| CellRange::new(0, 0, rows - 1, cols - 1)).collect();
-            let mut doc = acadrust::CadDocument::new();
+            let mut doc = snipe_acadrust::CadDocument::new();
             assert!(doc.add_entity(EntityType::Table(Box::new(t))).is_ok());
             doc
         }
@@ -3823,10 +3823,10 @@ mod native {
         /// section of the writer's real bytes is added back there, once (review on #4975).
         #[test]
         fn binary_dxf_gets_a_missing_header_variable_back() {
-            let mut doc = acadrust::CadDocument::new();
+            let mut doc = snipe_acadrust::CadDocument::new();
             doc.header.fillet_radius = 2.5;
             let mut written = Vec::new();
-            acadrust::DxfWriter::new_binary(&doc).write_to_writer(&mut written).unwrap();
+            snipe_acadrust::DxfWriter::new_binary(&doc).write_to_writer(&mut written).unwrap();
             assert!(written.starts_with(b"AutoCAD Binary DXF\r\n\x1a\0\0\0SECTION\0\x02\0HEADER\0"), "the writer's own start");
             // The variable as the writer writes it: group 9, name, code 40, a double.
             let mut var = vec![9u8, 0];
@@ -3862,9 +3862,9 @@ mod native {
         /// replaced (review on #2921).
         #[test]
         fn partial_row_cell_styles_get_the_missing_rows() {
-            use acadrust::objects::{NamedTableCellStyle, ObjectType};
-            let mut doc = acadrust::CadDocument::new();
-            doc.version = acadrust::DxfVersion::AC1032;
+            use snipe_acadrust::objects::{NamedTableCellStyle, ObjectType};
+            let mut doc = snipe_acadrust::CadDocument::new();
+            doc.version = snipe_acadrust::DxfVersion::AC1032;
             let mut styles = 0;
             for o in doc.objects.values_mut() {
                 let ObjectType::TableStyle(s) = o else { continue };
@@ -3901,26 +3901,26 @@ mod native {
         /// are: the writer gives them their own later, in its own order (review on #2921).
         #[test]
         fn a_drawing_needing_no_rows_keeps_its_unnumbered_entries() {
-            use acadrust::objects::ObjectType;
-            let layer_handle = |doc: &acadrust::CadDocument| doc.layers.get("NoHandle").map(|l| l.handle);
+            use snipe_acadrust::objects::ObjectType;
+            let layer_handle = |doc: &snipe_acadrust::CadDocument| doc.layers.get("NoHandle").map(|l| l.handle);
             for no_styles in [true, false] {
-                let mut doc = acadrust::CadDocument::new();
-                doc.version = acadrust::DxfVersion::AC1032;
+                let mut doc = snipe_acadrust::CadDocument::new();
+                doc.version = snipe_acadrust::DxfVersion::AC1032;
                 if no_styles {
                     doc.objects.retain(|_, o| !matches!(o, ObjectType::TableStyle(_)));
                 } else {
                     table_style_row_margins(&mut doc).expect("row ids");
                 }
-                assert!(doc.layers.add(acadrust::tables::Layer::new("NoHandle")).is_ok());
+                assert!(doc.layers.add(snipe_acadrust::tables::Layer::new("NoHandle")).is_ok());
                 assert!(layer_handle(&doc).is_some_and(|h| h.is_null()));
                 table_style_row_margins(&mut doc).expect("row ids");
                 assert!(layer_handle(&doc).is_some_and(|h| h.is_null()), "no_styles {no_styles}: the layer was numbered");
             }
             // A style that does need rows numbers only the text style its row names, not the
             // layer (the writer numbers that one in its own order).
-            let mut doc = acadrust::CadDocument::new();
-            doc.version = acadrust::DxfVersion::AC1032;
-            assert!(doc.layers.add(acadrust::tables::Layer::new("NoHandle")).is_ok());
+            let mut doc = snipe_acadrust::CadDocument::new();
+            doc.version = snipe_acadrust::DxfVersion::AC1032;
+            assert!(doc.layers.add(snipe_acadrust::tables::Layer::new("NoHandle")).is_ok());
             table_style_row_margins(&mut doc).expect("row ids");
             assert!(layer_handle(&doc).is_some_and(|h| h.is_null()), "the layer was numbered");
         }
@@ -3928,9 +3928,9 @@ mod native {
         /// With no free cell style id the conversion is an error, not a row silently left out.
         #[test]
         fn no_free_cell_style_id_is_an_error() {
-            use acadrust::objects::{NamedTableCellStyle, ObjectType};
-            let mut doc = acadrust::CadDocument::new();
-            doc.version = acadrust::DxfVersion::AC1032;
+            use snipe_acadrust::objects::{NamedTableCellStyle, ObjectType};
+            let mut doc = snipe_acadrust::CadDocument::new();
+            doc.version = snipe_acadrust::DxfVersion::AC1032;
             for o in doc.objects.values_mut() {
                 let ObjectType::TableStyle(s) = o else { continue };
                 let held = NamedTableCellStyle { id: 1, name: "Highlight".into(), ..NamedTableCellStyle::default() };
@@ -3946,11 +3946,11 @@ mod native {
         /// names) are those expected, not only as many.
         #[test]
         fn a_style_with_no_room_for_its_rows_is_left_as_it_is() {
-            use acadrust::objects::{NamedTableCellStyle, ObjectType};
+            use snipe_acadrust::objects::{NamedTableCellStyle, ObjectType};
             // `names` as the style's cell styles, ids as given.
             let doc_with = |names: &[(i32, String)]| {
-                let mut doc = acadrust::CadDocument::new();
-                doc.version = acadrust::DxfVersion::AC1032;
+                let mut doc = snipe_acadrust::CadDocument::new();
+                doc.version = snipe_acadrust::DxfVersion::AC1032;
                 for o in doc.objects.values_mut() {
                     let ObjectType::TableStyle(s) = o else { continue };
                     s.modern_overrides = names
@@ -3961,7 +3961,7 @@ mod native {
                 doc
             };
             // Every table style's cell styles as (id, name), sorted by id.
-            let styles = |doc: &acadrust::CadDocument| -> Vec<Vec<(i32, String)>> {
+            let styles = |doc: &snipe_acadrust::CadDocument| -> Vec<Vec<(i32, String)>> {
                 let mut all: Vec<Vec<(i32, String)>> = doc
                     .objects
                     .values()
@@ -4011,9 +4011,9 @@ mod native {
         }
 
         /// The DWG as the writer makes it from `doc`, read back.
-        fn through_dwg(doc: &acadrust::CadDocument) -> acadrust::CadDocument {
-            let dwg = acadrust::DwgWriter::write_to_vec(doc).expect("the DWG writes");
-            acadrust::DwgReader::from_stream(std::io::Cursor::new(&dwg)).read().expect("the DWG reads")
+        fn through_dwg(doc: &snipe_acadrust::CadDocument) -> snipe_acadrust::CadDocument {
+            let dwg = snipe_acadrust::DwgWriter::write_to_vec(doc).expect("the DWG writes");
+            snipe_acadrust::DwgReader::from_stream(std::io::Cursor::new(&dwg)).read().expect("the DWG reads")
         }
 
         /// A row whose text style names nothing is written with the Standard style, not a null
@@ -4021,9 +4021,9 @@ mod native {
         /// on #2921, finding 1).
         #[test]
         fn a_row_with_an_unknown_text_style_is_written_with_standard() {
-            use acadrust::objects::ObjectType;
-            let mut doc = acadrust::CadDocument::new();
-            doc.version = acadrust::DxfVersion::AC1032;
+            use snipe_acadrust::objects::ObjectType;
+            let mut doc = snipe_acadrust::CadDocument::new();
+            doc.version = snipe_acadrust::DxfVersion::AC1032;
             for o in doc.objects.values_mut() {
                 let ObjectType::TableStyle(s) = o else { continue };
                 s.data_row_style.text_style_name = "NoSuchStyle".into();
@@ -4052,9 +4052,9 @@ mod native {
         /// base cell style, which carries the style's margins.
         #[test]
         fn an_existing_row_gets_the_style_margins_only_where_it_has_no_override() {
-            use acadrust::objects::{NamedTableCellStyle, ObjectType};
-            let mut doc = acadrust::CadDocument::new();
-            doc.version = acadrust::DxfVersion::AC1032;
+            use snipe_acadrust::objects::{NamedTableCellStyle, ObjectType};
+            let mut doc = snipe_acadrust::CadDocument::new();
+            doc.version = snipe_acadrust::DxfVersion::AC1032;
             for o in doc.objects.values_mut() {
                 let ObjectType::TableStyle(s) = o else { continue };
                 s.horizontal_margin = 1.0;
@@ -4109,9 +4109,9 @@ mod native {
         /// as it is, name and values.
         #[test]
         fn with_both_spellings_only_the_exact_row_is_filled() {
-            use acadrust::objects::{NamedTableCellStyle, ObjectType};
-            let mut doc = acadrust::CadDocument::new();
-            doc.version = acadrust::DxfVersion::AC1032;
+            use snipe_acadrust::objects::{NamedTableCellStyle, ObjectType};
+            let mut doc = snipe_acadrust::CadDocument::new();
+            doc.version = snipe_acadrust::DxfVersion::AC1032;
             for o in doc.objects.values_mut() {
                 let ObjectType::TableStyle(s) = o else { continue };
                 s.horizontal_margin = 1.0;
@@ -4141,7 +4141,7 @@ mod native {
         }
 
         /// The margins and spacing of a cell style, to compare as relations.
-        fn margins_of(c: &acadrust::objects::TableCellStyleData) -> Margins {
+        fn margins_of(c: &snipe_acadrust::objects::TableCellStyleData) -> Margins {
             Margins {
                 vertical: c.vertical_margin,
                 horizontal: c.horizontal_margin,
@@ -4154,10 +4154,10 @@ mod native {
 
         /// A style whose base cell style (`modern_style`) is as given, with a `_TITLE` row that has
         /// cell style data but no margin override.
-        fn style_with_base(base: acadrust::objects::NamedTableCellStyle) -> acadrust::CadDocument {
-            use acadrust::objects::{NamedTableCellStyle, ObjectType};
-            let mut doc = acadrust::CadDocument::new();
-            doc.version = acadrust::DxfVersion::AC1032;
+        fn style_with_base(base: snipe_acadrust::objects::NamedTableCellStyle) -> snipe_acadrust::CadDocument {
+            use snipe_acadrust::objects::{NamedTableCellStyle, ObjectType};
+            let mut doc = snipe_acadrust::CadDocument::new();
+            doc.version = snipe_acadrust::DxfVersion::AC1032;
             for o in doc.objects.values_mut() {
                 let ObjectType::TableStyle(s) = o else { continue };
                 s.horizontal_margin = 1.0;
@@ -4175,7 +4175,7 @@ mod native {
         /// margin fields or the default 0.18, so rows and base agree.
         #[test]
         fn filled_and_added_rows_equal_the_base_cell_style_the_writer_emits() {
-            use acadrust::objects::{NamedTableCellStyle, ObjectType};
+            use snipe_acadrust::objects::{NamedTableCellStyle, ObjectType};
             let mut base = NamedTableCellStyle { id: 4, style_type: 5, name: "Table".into(), ..NamedTableCellStyle::default() };
             base.cell_style.data_flags = 1;
             base.cell_style.margin_override_flags = 1;
@@ -4205,7 +4205,7 @@ mod native {
         /// as it is and the added rows get what they got before, the style's margins and 0.18.
         #[test]
         fn a_base_without_margins_leaves_existing_rows_unfilled() {
-            use acadrust::objects::{NamedTableCellStyle, ObjectType};
+            use snipe_acadrust::objects::{NamedTableCellStyle, ObjectType};
             for (data_flags, margin_flags) in [(1, 0), (0, 1)] {
                 let mut base = NamedTableCellStyle { id: 4, style_type: 5, name: "Table".into(), ..NamedTableCellStyle::default() };
                 base.cell_style.data_flags = data_flags;
@@ -4231,9 +4231,9 @@ mod native {
         /// needs work when a second `_TITLE` has none: every row of the name is looked at.
         #[test]
         fn a_second_exact_row_without_margins_is_found_and_filled() {
-            use acadrust::objects::{NamedTableCellStyle, ObjectType};
-            let mut doc = acadrust::CadDocument::new();
-            doc.version = acadrust::DxfVersion::AC1032;
+            use snipe_acadrust::objects::{NamedTableCellStyle, ObjectType};
+            let mut doc = snipe_acadrust::CadDocument::new();
+            doc.version = snipe_acadrust::DxfVersion::AC1032;
             for o in doc.objects.values_mut() {
                 let ObjectType::TableStyle(s) = o else { continue };
                 s.horizontal_margin = 1.0;
@@ -4265,9 +4265,9 @@ mod native {
         /// decides, and every one of them gets the margins.
         #[test]
         fn every_row_of_the_exact_spelling_is_filled() {
-            use acadrust::objects::{NamedTableCellStyle, ObjectType};
-            let mut doc = acadrust::CadDocument::new();
-            doc.version = acadrust::DxfVersion::AC1032;
+            use snipe_acadrust::objects::{NamedTableCellStyle, ObjectType};
+            let mut doc = snipe_acadrust::CadDocument::new();
+            doc.version = snipe_acadrust::DxfVersion::AC1032;
             for o in doc.objects.values_mut() {
                 let ObjectType::TableStyle(s) = o else { continue };
                 s.horizontal_margin = 1.0;
@@ -4297,9 +4297,9 @@ mod native {
         /// both spellings keeps both as they are.
         #[test]
         fn a_title_row_in_lower_case_keeps_its_formatting_through_a_dwg() {
-            use acadrust::objects::{NamedTableCellStyle, ObjectType};
-            let mut doc = acadrust::CadDocument::new();
-            doc.version = acadrust::DxfVersion::AC1032;
+            use snipe_acadrust::objects::{NamedTableCellStyle, ObjectType};
+            let mut doc = snipe_acadrust::CadDocument::new();
+            doc.version = snipe_acadrust::DxfVersion::AC1032;
             for o in doc.objects.values_mut() {
                 let ObjectType::TableStyle(s) = o else { continue };
                 let mut title = NamedTableCellStyle { id: 5, style_type: 1, name: "_title".into(), ..NamedTableCellStyle::default() };
@@ -4336,9 +4336,9 @@ mod native {
 
         /// `(key, id, name)` of each cell style a table style ends with when it starts with `start`.
         fn rows_after(start: &[(i32, i32, &str)]) -> Vec<Vec<(i32, i32, String)>> {
-            use acadrust::objects::{NamedTableCellStyle, ObjectType};
-            let mut doc = acadrust::CadDocument::new();
-            doc.version = acadrust::DxfVersion::AC1032;
+            use snipe_acadrust::objects::{NamedTableCellStyle, ObjectType};
+            let mut doc = snipe_acadrust::CadDocument::new();
+            doc.version = snipe_acadrust::DxfVersion::AC1032;
             for o in doc.objects.values_mut() {
                 let ObjectType::TableStyle(s) = o else { continue };
                 s.horizontal_margin = 1.0;
@@ -4402,12 +4402,12 @@ mod native {
         /// Before 2010 a DWG has no row cell styles: the style is left as it is.
         #[test]
         fn pre_2010_table_styles_get_no_row_cell_styles() {
-            for version in [acadrust::DxfVersion::AC1018, acadrust::DxfVersion::AC1021] {
-                let mut doc = acadrust::CadDocument::new();
+            for version in [snipe_acadrust::DxfVersion::AC1018, snipe_acadrust::DxfVersion::AC1021] {
+                let mut doc = snipe_acadrust::CadDocument::new();
                 doc.version = version;
                 table_style_row_margins(&mut doc).expect("row ids");
                 for o in doc.objects.values() {
-                    let acadrust::objects::ObjectType::TableStyle(s) = o else { continue };
+                    let snipe_acadrust::objects::ObjectType::TableStyle(s) = o else { continue };
                     assert!(s.modern_overrides.is_empty(), "{version:?}");
                 }
             }
@@ -4417,13 +4417,13 @@ mod native {
         /// name, as the writer would after giving it a handle, rather than falling to Standard.
         #[test]
         fn a_row_finds_a_text_style_read_without_a_handle() {
-            let mut doc = acadrust::CadDocument::new();
-            doc.version = acadrust::DxfVersion::AC1032;
-            let romans = acadrust::tables::TextStyle::new("ROMANS");
+            let mut doc = snipe_acadrust::CadDocument::new();
+            doc.version = snipe_acadrust::DxfVersion::AC1032;
+            let romans = snipe_acadrust::tables::TextStyle::new("ROMANS");
             assert!(romans.handle.is_null());
             assert!(doc.text_styles.add(romans).is_ok());
             for o in doc.objects.values_mut() {
-                let acadrust::objects::ObjectType::TableStyle(s) = o else { continue };
+                let snipe_acadrust::objects::ObjectType::TableStyle(s) = o else { continue };
                 s.data_row_style.text_style_name = "ROMANS".into();
                 s.data_row_style.text_style_handle = None;
             }
@@ -4432,7 +4432,7 @@ mod native {
             assert!(romans.is_some_and(|h| !h.is_null()), "ROMANS has a handle now");
             let mut rows = 0;
             for o in doc.objects.values() {
-                let acadrust::objects::ObjectType::TableStyle(s) = o else { continue };
+                let snipe_acadrust::objects::ObjectType::TableStyle(s) = o else { continue };
                 for (_, row) in s.modern_overrides.iter().filter(|(_, r)| r.name == "_DATA") {
                     assert_eq!(Some(row.cell_style.content_format.text_style), romans);
                     rows += 1;
@@ -4446,7 +4446,7 @@ mod native {
         /// read document because acadrust's DWG writer doesn't write the override flags.
         #[test]
         fn a_style_override_flag_keeps_the_cell_height() {
-            use acadrust::entities::table::{CellStyle, CellStylePropertyFlags};
+            use snipe_acadrust::entities::table::{CellStyle, CellStylePropertyFlags};
             let height = |override_flags: i32| {
                 let mut doc = doc_with_table(1, 1, 0);
                 for e in doc.entities_mut() {
@@ -4473,7 +4473,7 @@ mod native {
         /// overrides the cell has, and a cell with no height of its own writes none (#4579).
         #[test]
         fn cell_heights_reach_the_dxf() {
-            use acadrust::entities::table::{CellContent, CellStyle, CellStylePropertyFlags, TableCell};
+            use snipe_acadrust::entities::table::{CellContent, CellStyle, CellStylePropertyFlags, TableCell};
             const HEIGHT: i32 = CellStylePropertyFlags::TEXT_HEIGHT.bits() as i32;
             let style = |text_height: f64, override_flags: i32| CellStyle { text_height, override_flags, ..CellStyle::new() };
             // The heights (group 140) above zero written for a one-cell table.
@@ -4490,7 +4490,7 @@ mod native {
                     }
                 }
                 table_cell_heights(&mut doc);
-                let dxf = acadrust::DxfWriter::new(&doc).write_to_vec().unwrap();
+                let dxf = snipe_acadrust::DxfWriter::new(&doc).write_to_vec().unwrap();
                 let text = String::from_utf8(dxf).unwrap();
                 let lines: Vec<&str> = text.lines().map(str::trim).collect();
                 let pairs = lines.as_chunks::<2>().0.iter().map(|p| (p[0], p[1]));
@@ -4541,10 +4541,10 @@ mod native {
     #[cfg(test)]
     mod application_object_tests {
         use super::*;
-        use acadrust::CadDocument;
-        use acadrust::classes::DxfClass;
-        use acadrust::objects::{ObjectType, ProxyObjectReference, ProxyPayload, ProxyReferenceKind, RegisteredClassObject};
-        use acadrust::types::{DxfVersion, Handle};
+        use snipe_acadrust::CadDocument;
+        use snipe_acadrust::classes::DxfClass;
+        use snipe_acadrust::objects::{ObjectType, ProxyObjectReference, ProxyPayload, ProxyReferenceKind, RegisteredClassObject};
+        use snipe_acadrust::types::{DxfVersion, Handle};
 
         /// An object of another application's class that acadrust keeps only as its record (a
         /// vertical product's dimension data, say) is carried as that class's proxy object, with its
@@ -4576,9 +4576,9 @@ mod native {
                         ..Default::default()
                     }),
                 );
-                let mut dwg = acadrust::DwgWriter::write_to_vec(&source).unwrap();
+                let mut dwg = snipe_acadrust::DwgWriter::write_to_vec(&source).unwrap();
                 // acadrust has no model of it: read back, it is only its record.
-                let decoded = acadrust::DwgReader::from_stream(Cursor::new(dwg.clone())).read().unwrap();
+                let decoded = snipe_acadrust::DwgReader::from_stream(Cursor::new(dwg.clone())).read().unwrap();
                 assert!(matches!(decoded.objects.get(&handle), Some(ObjectType::Unknown { .. })), "{:?}", decoded.objects.get(&handle));
                 for generation in 0..2 {
                     let (dxf, notes) = dwg_to_dxf_noted(&dwg, Limits::DEFAULT).unwrap();
@@ -4589,7 +4589,7 @@ mod native {
                     let record = lines.windows(4).any(|w| w == ["0", "ACAD_PROXY_OBJECT", "5", "2B"]);
                     assert!(record, "{version:?} {generation}: no proxy record for the object");
                     dwg = dxf_to_dwg_as(&dxf, "AC1032").unwrap();
-                    let doc = acadrust::DwgReader::from_stream(Cursor::new(dwg.clone())).read().unwrap();
+                    let doc = snipe_acadrust::DwgReader::from_stream(Cursor::new(dwg.clone())).read().unwrap();
                     let Some(ObjectType::ProxyObject(proxy)) = doc.objects.get(&handle) else { panic!("{version:?} {generation}: proxy object") };
                     assert_eq!(proxy.payload.bit_count, payload.bit_count);
                     assert_eq!(proxy.payload.data(), payload.data());
@@ -4634,7 +4634,7 @@ mod native {
         #[test]
         fn invalid_object_records_are_rejected() {
             for handle_bits in [-1, 1000] {
-                let raw = acadrust::entities::RawRecord { data: vec![0; 8], handle_bits, version: DxfVersion::AC1032 };
+                let raw = snipe_acadrust::entities::RawRecord { data: vec![0; 8], handle_bits, version: DxfVersion::AC1032 };
                 assert!(object_record(&raw, 42).is_err());
             }
             let mut doc = CadDocument::new();
@@ -4893,7 +4893,7 @@ mod tests {
         assert!(dwg.starts_with(b"AC1032"));
         // acadrust's reader starts every document with an empty dictionary, so the dictionary being
         // there proves nothing: its variables and their values do (review on #4971).
-        let back = acadrust::DwgReader::from_stream(std::io::Cursor::new(&dwg)).read().unwrap();
+        let back = snipe_acadrust::DwgReader::from_stream(std::io::Cursor::new(&dwg)).read().unwrap();
         for (name, value) in [
             ("CMLEADERSTYLE", "Standard"),
             ("CTABLESTYLE", "Standard"),
@@ -4914,12 +4914,12 @@ mod tests {
     #[test]
     fn mleader_styles_carry_their_record_version() {
         let dwg = dxf_to_dwg_as(MINIMAL_DXF.as_bytes(), "AC1018").unwrap();
-        let doc = acadrust::DwgReader::from_stream(std::io::Cursor::new(&dwg)).read().unwrap();
+        let doc = snipe_acadrust::DwgReader::from_stream(std::io::Cursor::new(&dwg)).read().unwrap();
         let mut styles = 0;
         for (h, o) in &doc.objects {
-            let acadrust::objects::ObjectType::MultiLeaderStyle(s) = o else { continue };
+            let snipe_acadrust::objects::ObjectType::MultiLeaderStyle(s) = o else { continue };
             let record = doc.object_xdata.get(h).and_then(|x| x.get_record("ACAD_MLEADERVER"));
-            assert_eq!(record.map(|r| r.values.clone()), Some(vec![acadrust::xdata::XDataValue::Integer16(2)]), "{}", s.name);
+            assert_eq!(record.map(|r| r.values.clone()), Some(vec![snipe_acadrust::xdata::XDataValue::Integer16(2)]), "{}", s.name);
             styles += 1;
         }
         assert!(styles > 0);
@@ -4929,8 +4929,8 @@ mod tests {
     #[cfg(not(no_dwg_bridge))]
     #[test]
     fn mleader_version_app_registered_for_styles_with_the_xdata() {
-        let mut doc = acadrust::CadDocument::new();
-        doc.version = acadrust::DxfVersion::AC1018;
+        let mut doc = snipe_acadrust::CadDocument::new();
+        doc.version = snipe_acadrust::DxfVersion::AC1018;
         native::mleader_style_versions(&mut doc);
         doc.app_ids.remove(native::MLEADER_VERSION_APP);
         native::mleader_style_versions(&mut doc);
@@ -4944,13 +4944,13 @@ mod tests {
     fn table_style_rows_get_a_text_style() {
         // The DWG reader fills a null handle in again, so the check is on the document written.
         // A DXF TABLESTYLE names its text style (group 7) without a handle, as CADCraft writes it.
-        let read = |dxf: Vec<u8>| acadrust::DxfReader::from_reader(std::io::Cursor::new(dxf)).unwrap().read().unwrap();
-        let mut doc = read(acadrust::DxfWriter::new(&read(MINIMAL_DXF.into())).write_to_vec().unwrap());
+        let read = |dxf: Vec<u8>| snipe_acadrust::DxfReader::from_reader(std::io::Cursor::new(dxf)).unwrap().read().unwrap();
+        let mut doc = read(snipe_acadrust::DxfWriter::new(&read(MINIMAL_DXF.into())).write_to_vec().unwrap());
         native::table_style_text_styles(&mut doc);
         let styles: Vec<_> = doc.text_styles.iter().map(|ts| ts.handle).collect();
         let mut rows = 0;
         for o in doc.objects.values() {
-            let acadrust::objects::ObjectType::TableStyle(s) = o else { continue };
+            let snipe_acadrust::objects::ObjectType::TableStyle(s) = o else { continue };
             for row in [&s.data_row_style, &s.header_row_style, &s.title_row_style] {
                 assert!(row.text_style_handle.is_some_and(|h| styles.contains(&h)), "{}: {:?}", s.name, row.text_style_handle);
                 rows += 1;
@@ -4963,13 +4963,13 @@ mod tests {
     #[cfg(not(no_dwg_bridge))]
     #[test]
     fn table_style_rows_match_text_style_names_in_any_case() {
-        let mut doc = acadrust::CadDocument::new();
-        let mut style = acadrust::tables::TextStyle::new(char::from(0xc4u8).to_string());
+        let mut doc = snipe_acadrust::CadDocument::new();
+        let mut style = snipe_acadrust::tables::TextStyle::new(char::from(0xc4u8).to_string());
         style.handle = doc.allocate_handle();
         let wanted = style.handle;
         doc.text_styles.add(style).unwrap();
         for o in doc.objects.values_mut() {
-            let acadrust::objects::ObjectType::TableStyle(s) = o else { continue };
+            let snipe_acadrust::objects::ObjectType::TableStyle(s) = o else { continue };
             s.data_row_style.text_style_name = char::from(0xe4u8).to_string();
             s.data_row_style.text_style_handle = None;
         }
@@ -4977,7 +4977,7 @@ mod tests {
         let rows: Vec<_> = doc
             .objects
             .values()
-            .filter_map(|o| if let acadrust::objects::ObjectType::TableStyle(s) = o { Some(s.data_row_style.text_style_handle) } else { None })
+            .filter_map(|o| if let snipe_acadrust::objects::ObjectType::TableStyle(s) = o { Some(s.data_row_style.text_style_handle) } else { None })
             .collect();
         assert!(!rows.is_empty() && rows.iter().all(|h| *h == Some(wanted)), "{rows:?}");
     }
@@ -5485,7 +5485,7 @@ mod tests {
         let style = format!("{style} 40\n0\n 41\n1\n 50\n0\n 71\n0\n 42\n2.5\n  3\nromans.shx\n  4\n\n");
         let dxf = format!("{header}  0\nSECTION\n  2\nTABLES\n  0\nTABLE\n  2\nSTYLE\n 70\n1\n{style}  0\nENDTAB\n  0\nENDSEC\n  0\nEOF\n");
         let dwg = dxf_to_dwg(dxf.as_bytes()).unwrap();
-        let doc = acadrust::DwgReader::from_stream(std::io::Cursor::new(&dwg)).read().unwrap();
+        let doc = snipe_acadrust::DwgReader::from_stream(std::io::Cursor::new(&dwg)).read().unwrap();
         let romans = doc.text_styles.iter().find(|ts| ts.name == "ROMANS").map(|ts| ts.handle);
         assert!(romans.is_some(), "ROMANS is missing from the DWG");
         assert_eq!(Some(doc.header.current_text_style_handle), romans);
@@ -5502,7 +5502,7 @@ mod tests {
         edges: [(i32, bool, i16, i16); 6],
         fill: (bool, i16),
         text_style: &'static str,
-        alignment: acadrust::objects::CellAlignment,
+        alignment: snipe_acadrust::objects::CellAlignment,
         height: f64,
         text_colour: i16,
         merge_flags: i32,
@@ -5512,7 +5512,7 @@ mod tests {
     /// The three rows' values; every edge differs from every other, in the rows and between them.
     #[cfg(not(no_dwg_bridge))]
     fn style_rows() -> [StyleRow; 3] {
-        use acadrust::objects::CellAlignment;
+        use snipe_acadrust::objects::CellAlignment;
         [
             StyleRow {
                 name: "_TITLE",
@@ -5552,8 +5552,8 @@ mod tests {
 
     /// Gives a table style the margins and the three rows' values.
     #[cfg(not(no_dwg_bridge))]
-    fn give_style_rows(s: &mut acadrust::objects::TableStyle, rows: &[StyleRow]) {
-        use acadrust::types::{Color, LineWeight};
+    fn give_style_rows(s: &mut snipe_acadrust::objects::TableStyle, rows: &[StyleRow]) {
+        use snipe_acadrust::types::{Color, LineWeight};
         // Different margins each way, so a swapped pair shows.
         s.horizontal_margin = 1.0;
         s.vertical_margin = 0.25;
@@ -5590,12 +5590,12 @@ mod tests {
     #[cfg(not(no_dwg_bridge))]
     fn assert_style_row(
         tag: &str,
-        row: &acadrust::objects::NamedTableCellStyle,
+        row: &snipe_acadrust::objects::NamedTableCellStyle,
         want: &StyleRow,
-        text_styles: &acadrust::tables::Table<acadrust::tables::TextStyle>,
+        text_styles: &snipe_acadrust::tables::Table<snipe_acadrust::tables::TextStyle>,
     ) {
-        use acadrust::objects::TableBorderType;
-        use acadrust::types::{Color, LineWeight};
+        use snipe_acadrust::objects::TableBorderType;
+        use snipe_acadrust::types::{Color, LineWeight};
         let c = &row.cell_style;
         assert_eq!(
             (c.margin_override_flags, c.horizontal_margin, c.vertical_margin, c.right_margin, c.bottom_margin),
@@ -5637,7 +5637,7 @@ mod tests {
     #[cfg(not(no_dwg_bridge))]
     #[test]
     fn table_style_row_cell_styles_keep_the_style() {
-        use acadrust::objects::ObjectType;
+        use snipe_acadrust::objects::ObjectType;
         // A drawing with a ROMANS text style, for one row to use.
         let style = "  0\nSTYLE\n  5\n1F0\n100\nAcDbSymbolTableRecord\n100\nAcDbTextStyleTableRecord\n  2\nROMANS\n 70\n0\n";
         let style = format!("{style} 40\n0\n 41\n1\n 50\n0\n 71\n0\n 42\n2.5\n  3\nromans.shx\n  4\n\n");
@@ -5645,7 +5645,7 @@ mod tests {
         let dxf = format!("{head}  0\nSECTION\n  2\nTABLES\n  0\nTABLE\n  2\nSTYLE\n 70\n1\n{style}  0\nENDTAB\n  0\nENDSEC\n  0\nEOF\n");
         let rows = style_rows();
         // Parsed once; the DWG is made from the DXF it is written to at each version.
-        let mut doc = acadrust::DxfReader::from_reader(std::io::Cursor::new(dxf.into_bytes())).unwrap().read().unwrap();
+        let mut doc = snipe_acadrust::DxfReader::from_reader(std::io::Cursor::new(dxf.into_bytes())).unwrap().read().unwrap();
         let mut styles = 0;
         for o in doc.objects.values_mut() {
             let ObjectType::TableStyle(s) = o else { continue };
@@ -5653,10 +5653,10 @@ mod tests {
             styles += 1;
         }
         assert!(styles > 0, "the drawing has no table style");
-        let dxf = acadrust::DxfWriter::new(&doc).write_to_vec().unwrap();
+        let dxf = snipe_acadrust::DxfWriter::new(&doc).write_to_vec().unwrap();
         for version in ["AC1024", "AC1027", "AC1032"] {
             let dwg = dxf_to_dwg_as(&dxf, version).unwrap();
-            let back = acadrust::DwgReader::from_stream(std::io::Cursor::new(&dwg)).read().unwrap();
+            let back = snipe_acadrust::DwgReader::from_stream(std::io::Cursor::new(&dwg)).read().unwrap();
             let mut checked = 0;
             for o in back.objects.values() {
                 let ObjectType::TableStyle(s) = o else { continue };
@@ -5680,10 +5680,10 @@ mod tests {
     #[cfg(not(no_dwg_bridge))]
     #[test]
     fn table_style_survives_dxf_to_dwg_to_dxf() {
-        use acadrust::objects::ObjectType;
+        use snipe_acadrust::objects::ObjectType;
         let rows = style_rows();
         let head = "  0\nSECTION\n  2\nHEADER\n  9\n$ACADVER\n  1\nAC1032\n  0\nENDSEC\n  0\nEOF\n";
-        let mut doc = acadrust::DxfReader::from_reader(std::io::Cursor::new(head.as_bytes().to_vec())).unwrap().read().unwrap();
+        let mut doc = snipe_acadrust::DxfReader::from_reader(std::io::Cursor::new(head.as_bytes().to_vec())).unwrap().read().unwrap();
         let mut styles = 0;
         for o in doc.objects.values_mut() {
             let ObjectType::TableStyle(s) = o else { continue };
@@ -5691,11 +5691,11 @@ mod tests {
             styles += 1;
         }
         assert!(styles > 0, "the drawing has no table style");
-        let dxf = acadrust::DxfWriter::new(&doc).write_to_vec().unwrap();
+        let dxf = snipe_acadrust::DxfWriter::new(&doc).write_to_vec().unwrap();
         let dwg = dxf_to_dwg_as(&dxf, "AC1032").unwrap();
         // The DWG itself carries the three rows with the style's margins as an override: without
         // them the reference app reads the margins as 0.06 (#2920).
-        let in_dwg = acadrust::DwgReader::from_stream(std::io::Cursor::new(&dwg)).read().unwrap();
+        let in_dwg = snipe_acadrust::DwgReader::from_stream(std::io::Cursor::new(&dwg)).read().unwrap();
         let mut in_dwg_styles = 0;
         for o in in_dwg.objects.values() {
             let ObjectType::TableStyle(s) = o else { continue };
@@ -5718,7 +5718,7 @@ mod tests {
             assert_eq!(text.matches(name).count(), String::from_utf8_lossy(&dxf).matches(name).count(), "{name} entries");
         }
         // Read back, the style has the margins and the rows' values, as before.
-        let back = acadrust::DxfReader::from_reader(std::io::Cursor::new(out)).unwrap().read().unwrap();
+        let back = snipe_acadrust::DxfReader::from_reader(std::io::Cursor::new(out)).unwrap().read().unwrap();
         let mut checked = 0;
         for o in back.objects.values() {
             let ObjectType::TableStyle(s) = o else { continue };
@@ -5754,11 +5754,11 @@ mod tests {
     #[cfg(not(no_dwg_bridge))]
     #[test]
     fn multiline_style_true_colors_survive_dxf_to_dwg_to_dxf() {
-        use acadrust::objects::{MLineStyleElement, ObjectType};
-        use acadrust::types::Color as Cad;
+        use snipe_acadrust::objects::{MLineStyleElement, ObjectType};
+        use snipe_acadrust::types::Color as Cad;
         use craft_dxf::model::{Color, Document, objects::MLineStyle};
-        let mut doc = acadrust::CadDocument::new();
-        doc.version = acadrust::types::DxfVersion::AC1032;
+        let mut doc = snipe_acadrust::CadDocument::new();
+        doc.version = snipe_acadrust::types::DxfVersion::AC1032;
         let mut styles = 0;
         for o in doc.objects.values_mut() {
             let ObjectType::MLineStyle(s) = o else { continue };
@@ -5768,7 +5768,7 @@ mod tests {
             styles += 1;
         }
         assert_eq!(styles, 1, "the new drawing has one multiline style");
-        let dxf = acadrust::DxfWriter::new(&doc).write_to_vec().unwrap();
+        let dxf = snipe_acadrust::DxfWriter::new(&doc).write_to_vec().unwrap();
         for version in ["AC1018", "AC1032"] {
             let dwg = dxf_to_dwg_as(&dxf, version).unwrap();
             assert_eq!(super::version(&dwg).as_deref(), Some(version), "the DWG's own version");
@@ -5789,9 +5789,9 @@ mod tests {
     #[cfg(not(no_dwg_bridge))]
     #[test]
     fn table_style_xdata_survives_the_binary_dxf_fallback() {
-        use acadrust::objects::ObjectType;
+        use snipe_acadrust::objects::ObjectType;
         let head = "  0\nSECTION\n  2\nHEADER\n  9\n$ACADVER\n  1\nAC1032\n  0\nENDSEC\n  0\nEOF\n";
-        let mut doc = acadrust::DxfReader::from_reader(std::io::Cursor::new(head.as_bytes().to_vec())).unwrap().read().unwrap();
+        let mut doc = snipe_acadrust::DxfReader::from_reader(std::io::Cursor::new(head.as_bytes().to_vec())).unwrap().read().unwrap();
         // The DWG keeps the strings as the DXF it was made from wrote them, `\U+` escapes
         // included: CADCraft writes a literal backslash before `U+` or `M+` as `\U+005C`, and a
         // character outside a pre-2007 code page as `\U+XXXX` (a surrogate pair above U+FFFF).
@@ -5811,7 +5811,7 @@ mod tests {
             .collect();
         let read: String = strings.iter().map(|(_, r)| r.as_str()).collect();
         // The xdata's application is registered, as in the DXF CADCraft writes.
-        let mut app = acadrust::tables::AppId::new("CADCRAFT");
+        let mut app = snipe_acadrust::tables::AppId::new("CADCRAFT");
         app.handle = doc.allocate_handle();
         let _ = doc.app_ids.add(app);
         let mut styles = 0;
@@ -5843,19 +5843,19 @@ mod tests {
         // later: each DWG version is made from each kind of DXF.
         // acadrust writes binary DXF as R2007 or later; craft_dxf writes the pre-R2007 one.
         let kinds = [
-            (acadrust::DxfVersion::AC1018, false, "AC1018"),
-            (acadrust::DxfVersion::AC1018, true, "binary AC1018"),
-            (acadrust::DxfVersion::AC1032, false, "AC1032"),
-            (acadrust::DxfVersion::AC1032, true, "binary AC1032"),
+            (snipe_acadrust::DxfVersion::AC1018, false, "AC1018"),
+            (snipe_acadrust::DxfVersion::AC1018, true, "binary AC1018"),
+            (snipe_acadrust::DxfVersion::AC1032, false, "AC1032"),
+            (snipe_acadrust::DxfVersion::AC1032, true, "binary AC1032"),
         ];
         for ((dxf_version, binary_dxf, from), version) in kinds.into_iter().flat_map(|d| ["AC1018", "AC1032"].map(|v| (d, v))) {
             doc.version = dxf_version;
             doc.header.code_page = "ANSI_1252".into();
-            let dxf = match (binary_dxf, dxf_version < acadrust::DxfVersion::AC1021) {
-                (false, _) => acadrust::DxfWriter::new(&doc).write_to_vec().unwrap(),
-                (true, false) => acadrust::DxfWriter::new_binary(&doc).write_to_vec().unwrap(),
+            let dxf = match (binary_dxf, dxf_version < snipe_acadrust::DxfVersion::AC1021) {
+                (false, _) => snipe_acadrust::DxfWriter::new(&doc).write_to_vec().unwrap(),
+                (true, false) => snipe_acadrust::DxfWriter::new_binary(&doc).write_to_vec().unwrap(),
                 (true, true) => {
-                    let ascii = acadrust::DxfWriter::new(&doc).write_to_vec().unwrap();
+                    let ascii = snipe_acadrust::DxfWriter::new(&doc).write_to_vec().unwrap();
                     craft_dxf::write_binary_in(&craft_dxf::parse(&ascii).unwrap(), "ANSI_1252").unwrap()
                 }
             };
@@ -5880,10 +5880,10 @@ mod tests {
     #[cfg(not(no_dwg_bridge))]
     #[test]
     fn table_style_xdata_of_an_older_dxf_kept_newer_decodes_line_feeds_once() {
-        use acadrust::objects::ObjectType;
+        use snipe_acadrust::objects::ObjectType;
         let head = "  0\nSECTION\n  2\nHEADER\n  9\n$ACADVER\n  1\nAC1032\n  0\nENDSEC\n  0\nEOF\n";
-        let mut doc = acadrust::DxfReader::from_reader(std::io::Cursor::new(head.as_bytes().to_vec())).unwrap().read().unwrap();
-        let mut app = acadrust::tables::AppId::new("CADCRAFT");
+        let mut doc = snipe_acadrust::DxfReader::from_reader(std::io::Cursor::new(head.as_bytes().to_vec())).unwrap().read().unwrap();
+        let mut app = snipe_acadrust::tables::AppId::new("CADCRAFT");
         app.handle = doc.allocate_handle();
         let _ = doc.app_ids.add(app);
         let mut styles = 0;
@@ -5894,9 +5894,9 @@ mod tests {
             styles += 1;
         }
         assert!(styles > 0, "the drawing has no table style");
-        doc.version = acadrust::DxfVersion::AC1018;
+        doc.version = snipe_acadrust::DxfVersion::AC1018;
         doc.header.code_page = "ANSI_1252".into();
-        let dxf = acadrust::DxfWriter::new(&doc).write_to_vec().unwrap();
+        let dxf = snipe_acadrust::DxfWriter::new(&doc).write_to_vec().unwrap();
         assert!(dxf.windows(12).any(|w| w == b"one\\U+000Atw"), "{}", String::from_utf8_lossy(&dxf));
         let text = |t: &craft_dxf::Tag| match &t.value {
             craft_dxf::Value::Str(s) => s.clone(),
@@ -5973,10 +5973,10 @@ mod tests {
             dims.push(("MOVED", ty | 32 | 128, sub, pts));
         }
         let dwg = dxf_to_dwg(dims_dxf(&dims).as_bytes()).unwrap();
-        let doc = acadrust::DwgReader::from_stream(std::io::Cursor::new(&dwg)).read().unwrap();
+        let doc = snipe_acadrust::DwgReader::from_stream(std::io::Cursor::new(&dwg)).read().unwrap();
         let mut seen = Vec::new();
         for e in doc.entities() {
-            let acadrust::entities::EntityType::Dimension(d) = e else { continue };
+            let snipe_acadrust::entities::EntityType::Dimension(d) = e else { continue };
             let (text, byte) = (d.base().text_override().unwrap_or_default(), d.base().dwg_flags_byte);
             seen.push((text.to_string(), byte & 0x03));
             assert_eq!(byte & 0x02, 0x02, "{text} {:?}: bit 32 of group 70 is lost (flags byte {byte:#04x})", d.base().dimension_type);
@@ -6026,8 +6026,8 @@ mod tests {
         reason = "This integration test builds and verifies one complete DGN component graph; splitting the fixture would obscure reachability."
     )]
     fn orphaned_dgn_line_style_components_are_left_out() {
-        use acadrust::objects::*;
-        let mut doc = acadrust::CadDocument::new();
+        use snipe_acadrust::objects::*;
+        let mut doc = snipe_acadrust::CadDocument::new();
         let container = doc.allocate_handle();
         let nod = doc.header.named_objects_dict_handle;
         let Some(ObjectType::Dictionary(root)) = doc.objects.get_mut(&nod) else { panic!("no named object dictionary") };
@@ -6059,13 +6059,13 @@ mod tests {
             DgnLsComponentData::Point(_) => DgnLsComponentType::Point,
             DgnLsComponentData::Internal(_) => DgnLsComponentType::Internal,
         };
-        let compound = |of: &[acadrust::Handle]| {
+        let compound = |of: &[snipe_acadrust::Handle]| {
             DgnLsComponentData::Compound(DgnLsCompoundComponent {
                 entries: of.iter().map(|&component| DgnLsCompoundEntry { component, offset: 0.0 }).collect(),
             })
         };
         let mut entries = Vec::new();
-        let mut put = |doc: &mut acadrust::CadDocument, h: acadrust::Handle, data: DgnLineStyleData| {
+        let mut put = |doc: &mut snipe_acadrust::CadDocument, h: snipe_acadrust::Handle, data: DgnLineStyleData| {
             entries.push((format!("{:X}", h.value()), h));
             let reactors = vec![container];
             doc.objects
@@ -6081,7 +6081,7 @@ mod tests {
             component: c,
             properties: vec![],
         };
-        let h: Vec<acadrust::Handle> = (0..9).map(|_| doc.allocate_handle()).collect();
+        let h: Vec<snipe_acadrust::Handle> = (0..9).map(|_| doc.allocate_handle()).collect();
         let [def, root, stroke, point, back, orphan, orphan_cycle, internal, shared] = h[..] else { panic!("nine handles") };
         put(
             &mut doc,
@@ -6122,7 +6122,7 @@ mod tests {
         dict.owner = nod;
         dict.entries = entries;
         doc.objects.insert(container, ObjectType::Dictionary(dict));
-        let dwg = acadrust::DwgWriter::write_to_vec(&doc).unwrap();
+        let dwg = snipe_acadrust::DwgWriter::write_to_vec(&doc).unwrap();
 
         let (dxf, notes) = dwg_to_dxf_noted(&dwg, Limits::DEFAULT).unwrap();
         let dxf = String::from_utf8(dxf).unwrap();
@@ -6155,7 +6155,7 @@ mod tests {
     #[test]
     fn declare_version_changes_only_acadver() {
         let dxf = r2000(b"A\\U+00E7\\U+00E3o");
-        let out = native::declare_version(&dxf, acadrust::DxfVersion::AC1032).unwrap();
+        let out = native::declare_version(&dxf, snipe_acadrust::DxfVersion::AC1032).unwrap();
         assert_eq!(String::from_utf8(out).unwrap(), String::from_utf8(dxf).unwrap().replacen("AC1015", "AC1032", 1));
     }
 
@@ -6178,18 +6178,18 @@ mod tests {
             (b"a\\U+000D", "a\r"),
         ];
         for (value, want) in cases {
-            let out = native::declare_version(&r2000(value), acadrust::DxfVersion::AC1032).unwrap();
+            let out = native::declare_version(&r2000(value), snipe_acadrust::DxfVersion::AC1032).unwrap();
             let out = std::str::from_utf8(&out).unwrap();
             let out = native::decode_escapes(out).unwrap_or_else(|| out.to_string());
-            let doc = acadrust::DxfReader::from_reader(std::io::Cursor::new(out.into_bytes())).unwrap().read().unwrap();
+            let doc = snipe_acadrust::DxfReader::from_reader(std::io::Cursor::new(out.into_bytes())).unwrap().read().unwrap();
             let text = doc.entities().find_map(|e| match e {
-                acadrust::entities::EntityType::Text(t) => Some(t.value.clone()),
+                snipe_acadrust::entities::EntityType::Text(t) => Some(t.value.clone()),
                 _ => None,
             });
             assert_eq!(text.as_deref(), Some(want), "{}", String::from_utf8_lossy(value));
         }
         // Read as an older version the escapes stay for acadrust's code page reader.
-        let legacy = native::declare_version(&r2000(b"A\\U+00E7"), acadrust::DxfVersion::AC1018).unwrap();
+        let legacy = native::declare_version(&r2000(b"A\\U+00E7"), snipe_acadrust::DxfVersion::AC1018).unwrap();
         assert!(legacy.windows(8).any(|w| w == b"A\\U+00E7"), "{}", String::from_utf8_lossy(&legacy));
     }
 
@@ -6203,7 +6203,7 @@ mod tests {
         let line = "A\\U+00E7\\U+00E3o \\U+D83D\\U+DE00 \\M+182A1 \\U+005CU+0041";
         let text = format!("  1\r\n{line}\r\n  1\r\none\\U+000Atwo \\U+00E7\r\n  1\nx\\U+000Dy\\U+000D\n");
         let out = native::decode_escapes(&text).unwrap();
-        let want = acadrust::io::dxf::code_page::decode_legacy_escapes(line);
+        let want = snipe_acadrust::io::dxf::code_page::decode_legacy_escapes(line);
         assert!(want.starts_with("Ação 😀 ") && want.ends_with(" \\U+0041"), "{want}");
         assert_eq!(out, format!("  1\r\n{want}\r\n  1\r\none^Jtwo ç\r\n  1\nx\ry^M\n"));
         assert_eq!(native::decode_escapes("  1\nplain\n"), None);
@@ -6226,9 +6226,9 @@ mod tests {
         for (dxf, want) in [(older, "Ação"), (newer.as_str(), "A\\U+00E7\\U+00E3o")] {
             let (dwg, unwritten) = dxf_to_dwg_kept_noted(dxf.as_bytes(), "AC1032", "AC1032").unwrap();
             assert!(unwritten.is_empty(), "{unwritten:?}");
-            let back = acadrust::DwgReader::from_stream(std::io::Cursor::new(dwg)).read().unwrap();
+            let back = snipe_acadrust::DwgReader::from_stream(std::io::Cursor::new(dwg)).read().unwrap();
             let text = back.entities().find_map(|e| match e {
-                acadrust::EntityType::Text(t) => Some(t.value.clone()),
+                snipe_acadrust::EntityType::Text(t) => Some(t.value.clone()),
                 _ => None,
             });
             assert_eq!(text.as_deref(), Some(want));
@@ -6245,14 +6245,14 @@ mod tests {
     #[test]
     fn declare_version_leaves_what_it_need_not_change() {
         let dxf = r2000(b"x");
-        assert_eq!(native::declare_version(&dxf, acadrust::DxfVersion::AC1015), None);
-        assert_eq!(native::declare_version(&dxf, acadrust::DxfVersion::AC1009), None);
-        assert_eq!(native::declare_version(b"AutoCAD Binary DXF\r\n\x1a\0", acadrust::DxfVersion::AC1032), None);
+        assert_eq!(native::declare_version(&dxf, snipe_acadrust::DxfVersion::AC1015), None);
+        assert_eq!(native::declare_version(&dxf, snipe_acadrust::DxfVersion::AC1009), None);
+        assert_eq!(native::declare_version(b"AutoCAD Binary DXF\r\n\x1a\0", snipe_acadrust::DxfVersion::AC1032), None);
         let no_version = b"  0\r\nSECTION\r\n  2\r\nHEADER\r\n  0\r\nENDSEC\r\n  0\r\nEOF\r\n";
-        assert_eq!(native::declare_version(no_version, acadrust::DxfVersion::AC1032), None);
+        assert_eq!(native::declare_version(no_version, snipe_acadrust::DxfVersion::AC1032), None);
         // A `$ACADVER` outside the HEADER section is not the file's version.
         let late = b"  0\r\nSECTION\r\n  2\r\nHEADER\r\n  0\r\nENDSEC\r\n  9\r\n$ACADVER\r\n  1\r\nAC1015\r\n";
-        assert_eq!(native::declare_version(late, acadrust::DxfVersion::AC1032), None);
+        assert_eq!(native::declare_version(late, snipe_acadrust::DxfVersion::AC1032), None);
     }
 
     /// The header is read as group code and value pairs up to the first `0`/`ENDSEC`: a `$ACADVER`
@@ -6262,11 +6262,11 @@ mod tests {
     #[test]
     fn declare_version_reads_the_header_in_pairs_up_to_endsec() {
         let cut = b"  0\r\nSECTION\r\n  2\r\nHEADER\r\n  9\r\n$ACADVER\r\n  0\r\nENDSEC\r\n  1\r\nAC1015\r\n";
-        assert_eq!(native::declare_version(cut, acadrust::DxfVersion::AC1032), None);
+        assert_eq!(native::declare_version(cut, snipe_acadrust::DxfVersion::AC1032), None);
         let endless = vec![b'\n'; 1 << 20];
-        assert_eq!(native::declare_version(&endless, acadrust::DxfVersion::AC1032), None);
+        assert_eq!(native::declare_version(&endless, snipe_acadrust::DxfVersion::AC1032), None);
         let crlf = b"  0\r\nSECTION\r\n  2\r\nHEADER\r\n  9\r\n$ACADVER\r\n  1\r\n  AC1015\r\n  0\r\nENDSEC\r\n";
-        let out = native::declare_version(crlf, acadrust::DxfVersion::AC1032).unwrap();
+        let out = native::declare_version(crlf, snipe_acadrust::DxfVersion::AC1032).unwrap();
         assert_eq!(out, b"  0\r\nSECTION\r\n  2\r\nHEADER\r\n  9\r\n$ACADVER\r\n  1\r\n  AC1032\r\n  0\r\nENDSEC\r\n");
     }
 
@@ -6276,21 +6276,21 @@ mod tests {
     #[test]
     fn declare_version_decodes_a_code_page_for_utf8_versions() {
         let dxf = r2000(b"A\xe7\xe3o");
-        let utf8 = native::declare_version(&dxf, acadrust::DxfVersion::AC1032).unwrap();
+        let utf8 = native::declare_version(&dxf, snipe_acadrust::DxfVersion::AC1032).unwrap();
         let text = String::from_utf8(utf8).unwrap();
         assert!(text.contains("\r\nAção\r\n") && text.contains("$ACADVER\r\n  1\r\nAC1032\r\n"), "{text}");
-        let legacy = native::declare_version(&dxf, acadrust::DxfVersion::AC1018).unwrap();
+        let legacy = native::declare_version(&dxf, snipe_acadrust::DxfVersion::AC1018).unwrap();
         assert!(legacy.windows(4).any(|w| w == b"A\xe7\xe3o"), "the code page bytes stay");
         assert!(legacy.windows(6).any(|w| w == b"AC1018"));
         // A code page it doesn't know is read as Windows-1252, as acadrust reads an older DXF.
         let at = dxf.windows(9).position(|w| w == b"ANSI_1252").unwrap();
         let unknown = [&dxf[..at], b"NO_SUCH_CP".as_slice(), &dxf[at + 9..]].concat();
-        let text = String::from_utf8(native::declare_version(&unknown, acadrust::DxfVersion::AC1032).unwrap()).unwrap();
+        let text = String::from_utf8(native::declare_version(&unknown, snipe_acadrust::DxfVersion::AC1032).unwrap()).unwrap();
         assert!(text.contains("\r\nAção\r\n"), "{text}");
         // Without a `$DWGCODEPAGE` there is nothing to decode it by: it is read as it is.
         let none = [&dxf[..at - 21], &dxf[at + 11..]].concat();
         assert!(!none.windows(12).any(|w| w == b"$DWGCODEPAGE"), "{}", String::from_utf8_lossy(&none));
-        assert_eq!(native::declare_version(&none, acadrust::DxfVersion::AC1032), None);
+        assert_eq!(native::declare_version(&none, snipe_acadrust::DxfVersion::AC1032), None);
     }
 
     /// An unknown kept version converts as [`dxf_to_dwg_as`] does.
@@ -6325,14 +6325,14 @@ mod tests {
     #[cfg(not(no_dwg_bridge))]
     #[test]
     fn scale_actions_keep_the_byte_autocad_reads_after_their_connections() {
-        use acadrust::objects::*;
-        let scale_action = |doc: &acadrust::CadDocument| {
+        use snipe_acadrust::objects::*;
+        let scale_action = |doc: &snipe_acadrust::CadDocument| {
             doc.objects.values().find_map(|o| match o {
                 ObjectType::DynamicBlock(DynamicBlockObject { data: DynamicBlockData::ScaleAction(s), .. }) => Some(s.clone()),
                 _ => None,
             })
         };
-        let mut doc = acadrust::CadDocument::new();
+        let mut doc = snipe_acadrust::CadDocument::new();
         let h = doc.allocate_handle();
         let conn = |code, name: &str| BlockConnection { code, name: name.into() };
         let mut action = DynamicBlockObject::new("BLOCKSCALEACTION", "AcDbBlockScaleAction");
@@ -6347,15 +6347,15 @@ mod tests {
         action.data = DynamicBlockData::ScaleAction(a.clone());
         doc.objects.insert(h, ObjectType::DynamicBlock(action));
 
-        let dwg = acadrust::DwgWriter::write_to_vec(&doc).unwrap();
-        let back = acadrust::DwgReader::from_stream(std::io::Cursor::new(dwg)).read().unwrap();
+        let dwg = snipe_acadrust::DwgWriter::write_to_vec(&doc).unwrap();
+        let back = snipe_acadrust::DwgReader::from_stream(std::io::Cursor::new(dwg)).read().unwrap();
         assert_eq!(scale_action(&back).map(|s| s.dwg_tail_byte), Some(7), "the byte isn't written");
 
         let mut dxf = Vec::new();
-        acadrust::DxfWriter::new(&doc).write_to_writer(&mut dxf).unwrap();
+        snipe_acadrust::DxfWriter::new(&doc).write_to_writer(&mut dxf).unwrap();
         for version in ["AC1018", "AC1032"] {
             let dwg = dxf_to_dwg_as(&dxf, version).unwrap();
-            let back = acadrust::DwgReader::from_stream(std::io::Cursor::new(dwg)).read().unwrap();
+            let back = snipe_acadrust::DwgReader::from_stream(std::io::Cursor::new(dwg)).read().unwrap();
             let read = scale_action(&back).unwrap_or_else(|| panic!("{version}: the scale action wasn't written"));
             assert_eq!(read.connections, a.connections, "{version}");
             assert_eq!(read.action.connections, a.action.connections, "{version}");
@@ -6405,20 +6405,20 @@ mod tests {
         dxf.push_str("0\nACAD_PROXY_OBJECT\n5\n30\n330\nC\n100\nAcDbProxyObject\n90\n499\n91\n502\n93\n9\n310\nA580\n94\n0\n95\n33\n70\n0\n0\nENDSEC\n0\nEOF\n");
         let (dwg, unwritten) = dxf_to_dwg_noted(dxf.as_bytes(), "AC1032").unwrap();
         assert_eq!(unwritten, [("ACAD_PROXY_ENTITY".to_string(), 2)].into_iter().collect::<Unwritten>());
-        let back = acadrust::DwgReader::from_stream(std::io::Cursor::new(dwg)).read().unwrap();
+        let back = snipe_acadrust::DwgReader::from_stream(std::io::Cursor::new(dwg)).read().unwrap();
         let class = |id: i32| back.classes.iter().find(|c| i32::from(c.class_number) == id).map(|c| format!("{} {}", c.dxf_name, c.cpp_class_name));
         let mut classes: Vec<(u64, Option<String>)> = back
             .entities()
             .filter_map(|e| match e {
-                acadrust::EntityType::Extended(x) => match &x.data {
-                    acadrust::entities::ExtendedEntityData::Proxy(p) => Some((x.common.handle.value(), class(p.class_id))),
+                snipe_acadrust::EntityType::Extended(x) => match &x.data {
+                    snipe_acadrust::entities::ExtendedEntityData::Proxy(p) => Some((x.common.handle.value(), class(p.class_id))),
                     _ => None,
                 },
                 _ => None,
             })
             .collect();
         classes.extend(back.objects.iter().filter_map(|(h, o)| match o {
-            acadrust::objects::ObjectType::ProxyObject(p) => Some((h.value(), class(p.class_id))),
+            snipe_acadrust::objects::ObjectType::ProxyObject(p) => Some((h.value(), class(p.class_id))),
             _ => None,
         }));
         classes.sort();
@@ -6434,7 +6434,7 @@ mod tests {
     fn an_older_dwg_gets_the_drawing_variables() {
         let dxf = "0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1015\n9\n$DIMASSOC\n70\n1\n9\n$HIDETEXT\n70\n0\n0\nENDSEC\n0\nEOF\n";
         let dwg = dxf_to_dwg_as(dxf.as_bytes(), "AC1018").unwrap();
-        let back = acadrust::DwgReader::from_stream(std::io::Cursor::new(dwg)).read().unwrap();
+        let back = snipe_acadrust::DwgReader::from_stream(std::io::Cursor::new(dwg)).read().unwrap();
         assert_eq!(back.drawing_variable("DIMASSOC"), Some("1"));
         assert_eq!(back.drawing_variable("HIDETEXT"), Some("0"));
         assert_eq!(back.drawing_variable("CTABLESTYLE"), Some("Standard"));
@@ -6444,7 +6444,7 @@ mod tests {
     #[cfg(not(no_dwg_bridge))]
     #[test]
     fn r13_and_r14_dwg_round_trip_through_the_reader() {
-        use acadrust::entities::EntityType;
+        use snipe_acadrust::entities::EntityType;
         let layer = "  0\nLAYER\n  5\n1A0\n100\nAcDbSymbolTableRecord\n100\nAcDbLayerTableRecord\n  2\nWALLS\n 70\n0\n 62\n3\n  6\nCONTINUOUS\n";
         let tables = format!("  0\nSECTION\n  2\nTABLES\n  0\nTABLE\n  2\nLAYER\n 70\n1\n{layer}  0\nENDTAB\n  0\nENDSEC\n");
         let line = "  0\nLINE\n  8\nWALLS\n 10\n1.5\n 20\n2.0\n 30\n0.0\n 11\n7.25\n 21\n-3.0\n 31\n0.0\n";
@@ -6457,9 +6457,9 @@ mod tests {
             let dwg = dxf_to_dwg_as(dxf.as_bytes(), acadver).unwrap_or_else(|e| panic!("{code}: {e}"));
             assert_eq!(version(&dwg).as_deref(), Some(acadver.to_ascii_uppercase().as_str()), "{code}: file version");
             let back = dwg_to_dxf(&dwg).unwrap_or_else(|e| panic!("{code}: {e}"));
-            let doc = acadrust::DxfReader::from_reader(std::io::Cursor::new(back)).and_then(acadrust::DxfReader::read).unwrap();
+            let doc = snipe_acadrust::DxfReader::from_reader(std::io::Cursor::new(back)).and_then(snipe_acadrust::DxfReader::read).unwrap();
             let walls = doc.layers.iter().find(|l| l.name == "WALLS").unwrap_or_else(|| panic!("{code}: WALLS is missing"));
-            assert_eq!(walls.color, acadrust::types::Color::from_index(3), "{code}: layer colour");
+            assert_eq!(walls.color, snipe_acadrust::types::Color::from_index(3), "{code}: layer colour");
             let (mut lines, mut circles, mut texts) = (0, 0, 0);
             for e in doc.entities() {
                 match e {
@@ -6488,7 +6488,7 @@ mod tests {
     #[cfg(not(no_dwg_bridge))]
     #[test]
     fn lightweight_polylines_become_2d_polylines_before_r14() {
-        use acadrust::entities::EntityType;
+        use snipe_acadrust::entities::EntityType;
         let lw = concat!(
             "  0\nLWPOLYLINE\n  5\n2A0\n  8\n0\n100\nAcDbEntity\n100\nAcDbPolyline\n 90\n3\n 70\n129\n 43\n0.5\n 38\n2.0\n 39\n1.25\n",
             " 10\n0.0\n 20\n0.0\n 42\n0.5\n 10\n4.0\n 20\n0.0\n 10\n4.0\n 20\n3.0\n"
@@ -6498,7 +6498,7 @@ mod tests {
         let read = |version: &str| {
             let dwg = dxf_to_dwg_as(dxf.as_bytes(), version).unwrap();
             assert!(dwg_to_dxf(&dwg).is_ok(), "{version}: the DWG reads back");
-            acadrust::DwgReader::from_stream(std::io::Cursor::new(dwg)).read().unwrap()
+            snipe_acadrust::DwgReader::from_stream(std::io::Cursor::new(dwg)).read().unwrap()
         };
         let r13 = read("AC1012");
         assert!(!r13.entities().any(|e| matches!(e, EntityType::LwPolyline(_))), "R13 has no LWPOLYLINE");
@@ -6539,11 +6539,11 @@ mod tests {
         for version in ["AC1015", "AC1018", "AC1032"] {
             let (dwg, unwritten) = dxf_to_dwg_noted(dxf.as_bytes(), version).unwrap();
             assert!(unwritten.is_empty(), "{version} {unwritten:?}");
-            let back = acadrust::DwgReader::from_stream(std::io::Cursor::new(dwg)).read().unwrap();
+            let back = snipe_acadrust::DwgReader::from_stream(std::io::Cursor::new(dwg)).read().unwrap();
             let frames: Vec<Vec<u8>> = back
                 .entities()
                 .filter_map(|e| match e {
-                    acadrust::entities::EntityType::Ole2Frame(o) => Some(o.encoded_payload()),
+                    snipe_acadrust::entities::EntityType::Ole2Frame(o) => Some(o.encoded_payload()),
                     _ => None,
                 })
                 .collect();
@@ -6558,11 +6558,11 @@ mod tests {
     #[test]
     fn field_formats_survive_saving_an_older_drawing_as_dwg_2007_or_later() {
         let formats = |dwg: Vec<u8>| -> Vec<String> {
-            let back = acadrust::DwgReader::from_stream(std::io::Cursor::new(dwg)).read().unwrap();
+            let back = snipe_acadrust::DwgReader::from_stream(std::io::Cursor::new(dwg)).read().unwrap();
             back.objects
                 .values()
                 .filter_map(|o| match o {
-                    acadrust::objects::ObjectType::Field(f) => Some(f.value.format.clone()),
+                    snipe_acadrust::objects::ObjectType::Field(f) => Some(f.value.format.clone()),
                     _ => None,
                 })
                 .collect()
@@ -6573,26 +6573,26 @@ mod tests {
             );
             assert_eq!(formats(dxf_to_dwg_as(dxf.as_bytes(), "AC1032").unwrap()), ["dd/MM/yyyy"], "{source}");
         }
-        let mut doc = acadrust::CadDocument::new();
-        doc.classes.add_or_update(acadrust::classes::DxfClass::new("FIELD", "AcDbField"));
+        let mut doc = snipe_acadrust::CadDocument::new();
+        doc.classes.add_or_update(snipe_acadrust::classes::DxfClass::new("FIELD", "AcDbField"));
         let handle = doc.allocate_handle();
-        let field = acadrust::objects::Field {
+        let field = snipe_acadrust::objects::Field {
             handle,
             owner: doc.header.named_objects_dict_handle,
             evaluator_id: "AcVar".into(),
             code: "\\AcVar Date".into(),
-            value: acadrust::entities::CellValue { format: "%lu2".into(), ..Default::default() },
+            value: snipe_acadrust::entities::CellValue { format: "%lu2".into(), ..Default::default() },
             ..Default::default()
         };
-        doc.objects.insert(handle, acadrust::objects::ObjectType::Field(field));
+        doc.objects.insert(handle, snipe_acadrust::objects::ObjectType::Field(field));
         let mut dxf = Vec::new();
-        acadrust::DxfWriter::new(&doc).write_to_writer(&mut dxf).unwrap();
+        snipe_acadrust::DxfWriter::new(&doc).write_to_writer(&mut dxf).unwrap();
         assert_eq!(formats(dxf_to_dwg_as(&dxf, "AC1032").unwrap()), ["%lu2"]);
     }
 
     /// A FIELD record as an AC1015/AC1018 DXF writes it, its format `dd/MM/yyyy` in group 4.
     #[cfg(not(no_dwg_bridge))]
-    fn legacy_field(handle: acadrust::Handle, owner: acadrust::Handle) -> String {
+    fn legacy_field(handle: snipe_acadrust::Handle, owner: snipe_acadrust::Handle) -> String {
         format!(
             "  0\r\nFIELD\r\n  5\r\n{handle:X}\r\n330\r\n{owner:X}\r\n  1\r\nAcVar\r\n  2\r\n\\AcVar Date\r\n  4\r\ndd/MM/yyyy\r\n 90\r\n0\r\n 97\r\n0\r\n 91\r\n0\r\n 92\r\n0\r\n 94\r\n0\r\n 95\r\n0\r\n 96\r\n0\r\n300\r\n\r\n"
         )
@@ -6601,12 +6601,12 @@ mod tests {
     /// The FIELD formats of a DWG by handle: `value.format` from 2007, `Field::format` before.
     #[cfg(not(no_dwg_bridge))]
     fn dwg_field_formats(dwg: Vec<u8>) -> Vec<(u64, String)> {
-        let back = acadrust::DwgReader::from_stream(std::io::Cursor::new(dwg)).read().unwrap();
+        let back = snipe_acadrust::DwgReader::from_stream(std::io::Cursor::new(dwg)).read().unwrap();
         let mut formats: Vec<(u64, String)> = back
             .objects
             .values()
             .filter_map(|o| match o {
-                acadrust::objects::ObjectType::Field(f) => Some((f.handle.into(), f.pre2007_format().to_string())),
+                snipe_acadrust::objects::ObjectType::Field(f) => Some((f.handle.into(), f.pre2007_format().to_string())),
                 _ => None,
             })
             .collect();
@@ -6622,8 +6622,8 @@ mod tests {
     fn field_formats_survive_a_kept_version_newer_than_the_drawing() {
         for source in ["AC1015", "AC1018"] {
             for kept in ["AC1024", "AC1032"] {
-                let owner = acadrust::Handle::new(0x1F);
-                let legacy = legacy_field(acadrust::Handle::new(0xA1F), owner);
+                let owner = snipe_acadrust::Handle::new(0x1F);
+                let legacy = legacy_field(snipe_acadrust::Handle::new(0xA1F), owner);
                 let dxf = format!(
                     "  0\r\nSECTION\r\n  2\r\nHEADER\r\n  9\r\n$ACADVER\r\n  1\r\n{source}\r\n  0\r\nENDSEC\r\n  0\r\nSECTION\r\n  2\r\nCLASSES\r\n  0\r\nCLASS\r\n  1\r\nFIELD\r\n  2\r\nAcDbField\r\n  3\r\nObjectDBX Classes\r\n 90\r\n0\r\n 91\r\n0\r\n  0\r\nENDSEC\r\n  0\r\nSECTION\r\n  2\r\nOBJECTS\r\n{legacy}  0\r\nENDSEC\r\n  0\r\nEOF\r\n"
                 );
@@ -6645,20 +6645,20 @@ mod tests {
             for kept in ["AC1024", "AC1032"] {
                 // The carried-over field as acadrust writes 2007+ DXF, the drawing's own field in
                 // the old layout, under the older version.
-                let mut doc = acadrust::CadDocument::new();
-                doc.classes.add_or_update(acadrust::classes::DxfClass::new("FIELD", "AcDbField"));
+                let mut doc = snipe_acadrust::CadDocument::new();
+                doc.classes.add_or_update(snipe_acadrust::classes::DxfClass::new("FIELD", "AcDbField"));
                 let (carried, own) = (doc.allocate_handle(), doc.allocate_handle());
-                let field = acadrust::objects::Field {
+                let field = snipe_acadrust::objects::Field {
                     handle: carried,
                     owner: doc.header.named_objects_dict_handle,
                     evaluator_id: "AcVar".into(),
                     code: "\\AcVar Date".into(),
-                    value: acadrust::entities::CellValue { format: "%lu2".into(), ..Default::default() },
+                    value: snipe_acadrust::entities::CellValue { format: "%lu2".into(), ..Default::default() },
                     ..Default::default()
                 };
-                doc.objects.insert(carried, acadrust::objects::ObjectType::Field(field));
+                doc.objects.insert(carried, snipe_acadrust::objects::ObjectType::Field(field));
                 let mut dxf = Vec::new();
-                acadrust::DxfWriter::new(&doc).write_to_writer(&mut dxf).unwrap();
+                snipe_acadrust::DxfWriter::new(&doc).write_to_writer(&mut dxf).unwrap();
                 let dxf = String::from_utf8(dxf).unwrap();
                 let dxf = dxf.replacen("$ACADVER\r\n  1\r\nAC1032\r\n", &format!("$ACADVER\r\n  1\r\n{source}\r\n"), 1);
                 let at = dxf.find("  0\r\nFIELD\r\n").unwrap();
@@ -6700,9 +6700,9 @@ mod bridge {
     fn dwg2007_reports_fixed_visualstyle_omissions() {
         let dxf = visualstyle_dxf("");
         let original = dxf.clone();
-        let source = acadrust::DxfReader::from_reader(Cursor::new(dxf.clone())).unwrap().read().unwrap();
-        assert!(matches!(source.objects.get(&acadrust::Handle::new(0xE)), Some(acadrust::objects::ObjectType::VisualStyle(_))));
-        assert_eq!(source.entities().filter(|e| matches!(e, acadrust::entities::EntityType::Line(_))).count(), 1);
+        let source = snipe_acadrust::DxfReader::from_reader(Cursor::new(dxf.clone())).unwrap().read().unwrap();
+        assert!(matches!(source.objects.get(&snipe_acadrust::Handle::new(0xE)), Some(snipe_acadrust::objects::ObjectType::VisualStyle(_))));
+        assert_eq!(source.entities().filter(|e| matches!(e, snipe_acadrust::entities::EntityType::Line(_))).count(), 1);
         let (dwg, unwritten) = dxf_to_dwg_noted(&dxf, "AC1021").unwrap();
         assert!(is_dwg(&dwg));
         assert_eq!(version(&dwg).as_deref(), Some("AC1021"));
@@ -6712,9 +6712,9 @@ mod bridge {
             [("VISUALSTYLE".to_string(), 1)].into_iter().collect::<Unwritten>(),
             "fixed-property VISUALSTYLE omission must be reported"
         );
-        let back = acadrust::DwgReader::from_stream(Cursor::new(dwg)).read().unwrap();
-        assert_eq!(back.entities().filter(|e| matches!(e, acadrust::entities::EntityType::Line(_))).count(), 1);
-        assert!(!matches!(back.objects.get(&acadrust::Handle::new(0xE)), Some(acadrust::objects::ObjectType::VisualStyle(_))));
+        let back = snipe_acadrust::DwgReader::from_stream(Cursor::new(dwg)).read().unwrap();
+        assert_eq!(back.entities().filter(|e| matches!(e, snipe_acadrust::entities::EntityType::Line(_))).count(), 1);
+        assert!(!matches!(back.objects.get(&snipe_acadrust::Handle::new(0xE)), Some(snipe_acadrust::objects::ObjectType::VisualStyle(_))));
     }
 
     #[test]
@@ -6726,10 +6726,10 @@ mod bridge {
             let tags = craft_dxf::parse_with_limit(&ascii, ascii.len()).unwrap();
             let binary = craft_dxf::write_binary(&tags, true).unwrap();
             for bytes in [&ascii, &binary] {
-                let doc = acadrust::DxfReader::from_reader(Cursor::new(bytes.to_vec())).unwrap().read().unwrap();
-                assert!(matches!(doc.objects.get(&acadrust::Handle::new(0xE)), Some(acadrust::objects::ObjectType::VisualStyle(_))));
+                let doc = snipe_acadrust::DxfReader::from_reader(Cursor::new(bytes.to_vec())).unwrap().read().unwrap();
+                assert!(matches!(doc.objects.get(&snipe_acadrust::Handle::new(0xE)), Some(snipe_acadrust::objects::ObjectType::VisualStyle(_))));
                 let fixed = native::fixed_visualstyles(bytes, &doc).unwrap();
-                assert_eq!(fixed.contains(&acadrust::Handle::new(0xE)), omitted, "tail {tail:?}, binary {}", craft_dxf::is_binary(bytes));
+                assert_eq!(fixed.contains(&snipe_acadrust::Handle::new(0xE)), omitted, "tail {tail:?}, binary {}", craft_dxf::is_binary(bytes));
                 let (_, report) = dxf_to_dwg_noted(bytes, "AC1021").unwrap();
                 assert_eq!(report.get("VISUALSTYLE").copied().unwrap_or(0), usize::from(omitted));
             }
@@ -6743,13 +6743,13 @@ mod bridge {
         let tags = craft_dxf::parse_with_limit(&opacity, opacity.len()).unwrap();
         let binary = craft_dxf::write_binary(&tags, true).unwrap();
         for bytes in [&opacity, &binary] {
-            let doc = acadrust::DxfReader::from_reader(Cursor::new(bytes.to_vec())).unwrap().read().unwrap();
-            assert!(matches!(doc.objects.get(&acadrust::Handle::new(0xE)), Some(acadrust::objects::ObjectType::VisualStyle(_))));
-            assert!(native::fixed_visualstyles(bytes, &doc).unwrap().contains(&acadrust::Handle::new(0xE)));
+            let doc = snipe_acadrust::DxfReader::from_reader(Cursor::new(bytes.to_vec())).unwrap().read().unwrap();
+            assert!(matches!(doc.objects.get(&snipe_acadrust::Handle::new(0xE)), Some(snipe_acadrust::objects::ObjectType::VisualStyle(_))));
+            assert!(native::fixed_visualstyles(bytes, &doc).unwrap().contains(&snipe_acadrust::Handle::new(0xE)));
             let (_, report) = dxf_to_dwg_noted(bytes, "AC1021").unwrap();
             assert_eq!(report.get("VISUALSTYLE"), Some(&1), "opacity-only fixed style, binary {}", craft_dxf::is_binary(bytes));
         }
-        let doc = acadrust::DxfReader::from_reader(Cursor::new(full.clone())).unwrap().read().unwrap();
+        let doc = snipe_acadrust::DxfReader::from_reader(Cursor::new(full.clone())).unwrap().read().unwrap();
         for (tail, omitted) in
             [("0\nXRECORD\n5\nF\n100\nAcDbVisualStyle\n176\n0\n", true), ("176\n0\n0\nXRECORD\n5\nF\n100\nAcDbVisualStyle\n70\n0\n", false)]
         {
@@ -6758,7 +6758,7 @@ mod bridge {
             let binary = craft_dxf::write_binary(&tags, true).unwrap();
             for bytes in [&ascii, &binary] {
                 let fixed = native::fixed_visualstyles(bytes, &doc).unwrap();
-                assert_eq!(fixed.contains(&acadrust::Handle::new(0xE)), omitted, "an adjacent record cannot change the style layout");
+                assert_eq!(fixed.contains(&snipe_acadrust::Handle::new(0xE)), omitted, "an adjacent record cannot change the style layout");
             }
         }
         let malformed = String::from_utf8(full).unwrap().replace("0\nENDSEC\n0\nEOF\n", "broken\nvalue\n");
@@ -6767,13 +6767,13 @@ mod bridge {
 
     #[test]
     fn omitted_visualstyle_references_are_cleared() {
-        use acadrust::entities::{EntityType, Table, Viewport};
-        use acadrust::objects::{DictionaryWithDefault, Layout, ObjectType, PlotSettings, VisualStyle};
-        use acadrust::tables::{VPort, View};
-        use acadrust::{Handle, types::Vector3};
+        use snipe_acadrust::entities::{EntityType, Table, Viewport};
+        use snipe_acadrust::objects::{DictionaryWithDefault, Layout, ObjectType, PlotSettings, VisualStyle};
+        use snipe_acadrust::tables::{VPort, View};
+        use snipe_acadrust::{Handle, types::Vector3};
 
         let dxf = visualstyle_dxf("");
-        let mut doc = acadrust::DxfReader::from_reader(Cursor::new(dxf.clone())).unwrap().read().unwrap();
+        let mut doc = snipe_acadrust::DxfReader::from_reader(Cursor::new(dxf.clone())).unwrap().read().unwrap();
         let gone = Handle::new(0xE);
         let dictionary = Handle::new(0xD);
         let kept = doc.allocate_handle();
@@ -6880,7 +6880,7 @@ mod bridge {
 
     #[test]
     fn visualstyle_controls_keep_modern_and_other_paths() {
-        use acadrust::objects::ObjectType;
+        use snipe_acadrust::objects::ObjectType;
         let original = visualstyle_dxf("");
         let source = String::from_utf8(original.clone()).unwrap();
         for target in ["AC1018", "AC1024", "AC1032"] {
@@ -6896,25 +6896,25 @@ mod bridge {
         let (dwg, report) = dxf_to_dwg_noted(&newer, "AC1032").unwrap();
         assert!(report.is_empty());
         let dxf = dwg_to_dxf(&dwg).unwrap();
-        let back = acadrust::DxfReader::from_reader(Cursor::new(dxf)).unwrap().read().unwrap();
+        let back = snipe_acadrust::DxfReader::from_reader(Cursor::new(dxf)).unwrap().read().unwrap();
         assert!(
             back.objects.values().any(|o| matches!(o, ObjectType::VisualStyle(s) if s.description == "Fixed")),
             "the DXF read path retains the style"
         );
-        let mut no_style = acadrust::CadDocument::new();
+        let mut no_style = snipe_acadrust::CadDocument::new();
         no_style.objects.retain(|_, object| !matches!(object, ObjectType::VisualStyle(_)));
         assert!(!no_style.objects.values().any(|object| matches!(object, ObjectType::VisualStyle(_))));
-        no_style.version = acadrust::DxfVersion::AC1021;
+        no_style.version = snipe_acadrust::DxfVersion::AC1021;
         assert!(native::fixed_visualstyles(b"not DXF", &no_style).unwrap().is_empty(), "no style needs no extra parse");
-        let mut doc = acadrust::DxfReader::from_reader(Cursor::new(original.clone())).unwrap().read().unwrap();
+        let mut doc = snipe_acadrust::DxfReader::from_reader(Cursor::new(original.clone())).unwrap().read().unwrap();
         assert!(native::fixed_visualstyles(b"not DXF", &doc).is_err(), "inspection failure cannot silently write a known candidate");
-        doc.version = acadrust::DxfVersion::AC1032;
+        doc.version = snipe_acadrust::DxfVersion::AC1032;
         assert!(native::fixed_visualstyles(b"not DXF", &doc).unwrap().is_empty(), "other targets need no extra parse");
         let empty = original.windows(b"70\n0\n".len()).position(|w| w == b"70\n0\n").unwrap();
         let mut empty_subclass = original.clone();
         empty_subclass.splice(empty.., b"0\nENDSEC\n0\nEOF\n".iter().copied());
-        let doc = acadrust::DxfReader::from_reader(Cursor::new(empty_subclass.clone())).unwrap().read().unwrap();
-        assert!(matches!(doc.objects.get(&acadrust::Handle::new(0xE)), Some(ObjectType::VisualStyle(_))));
+        let doc = snipe_acadrust::DxfReader::from_reader(Cursor::new(empty_subclass.clone())).unwrap().read().unwrap();
+        assert!(matches!(doc.objects.get(&snipe_acadrust::Handle::new(0xE)), Some(ObjectType::VisualStyle(_))));
         assert!(native::fixed_visualstyles(&empty_subclass, &doc).unwrap().is_empty(), "no fixed fields is not fixed-layout evidence");
         assert_eq!(original, visualstyle_dxf(""));
     }

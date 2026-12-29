@@ -4,10 +4,10 @@
 
 use std::collections::{HashMap, HashSet};
 
-use acadrust::CadDocument;
-use acadrust::classes::{DxfClass, ProxyFlags};
-use acadrust::entities::{EntityType, ExtendedEntityData, ProxyEntityData};
-use acadrust::objects::{ObjectType, ProxyPayload};
+use snipe_acadrust::CadDocument;
+use snipe_acadrust::classes::{DxfClass, ProxyFlags};
+use snipe_acadrust::entities::{EntityType, ExtendedEntityData, ProxyEntityData};
+use snipe_acadrust::objects::{ObjectType, ProxyPayload};
 
 fn class_number(index: usize) -> Result<i16, String> {
     index.checked_add(500).and_then(|n| i16::try_from(n).ok()).ok_or_else(|| "DXF: too many application classes".into())
@@ -132,7 +132,7 @@ pub(super) fn prepare(doc: &mut CadDocument) -> Vec<String> {
     notes
 }
 
-fn skipped_note(notes: &mut Vec<String>, kind: &str, handle: acadrust::types::Handle, why: &str) {
+fn skipped_note(notes: &mut Vec<String>, kind: &str, handle: snipe_acadrust::types::Handle, why: &str) {
     if notes.len() < 6 {
         let why: String = why.chars().take(256).collect();
         notes.push(format!("DWG: proxy {kind} {handle} left out: {why}"));
@@ -140,11 +140,11 @@ fn skipped_note(notes: &mut Vec<String>, kind: &str, handle: acadrust::types::Ha
 }
 
 /// The decoder's registered-class representation omits the separate R2007+ string stream.
-fn registered_text(raw: &acadrust::entities::RawRecord) -> Result<ProxyPayload, String> {
-    use acadrust::io::dwg::DwgVersion;
-    use acadrust::io::dwg::dwg_stream_readers::object_reader::DwgObjectReader;
-    use acadrust::io::dwg::dwg_stream_writers::bit_writer::DwgBitWriter;
-    use acadrust::types::DxfVersion;
+fn registered_text(raw: &snipe_acadrust::entities::RawRecord) -> Result<ProxyPayload, String> {
+    use snipe_acadrust::io::dwg::DwgVersion;
+    use snipe_acadrust::io::dwg::dwg_stream_readers::object_reader::DwgObjectReader;
+    use snipe_acadrust::io::dwg::dwg_stream_writers::bit_writer::DwgBitWriter;
+    use snipe_acadrust::types::DxfVersion;
 
     if raw.version < DxfVersion::AC1021 {
         return Ok(ProxyPayload::default());
@@ -192,15 +192,15 @@ fn registered_text(raw: &acadrust::entities::RawRecord) -> Result<ProxyPayload, 
 /// ASCII DXF pairs decoded with the bridge's public code-page and escape codecs. A malformed
 /// pair yields `None`, so both class scans fall back rather than guessing its identity.
 pub(super) fn text_pairs(dxf: &[u8]) -> Option<impl Iterator<Item = Option<(i32, String)>> + '_> {
-    use acadrust::io::dxf::code_page::{decode_legacy_escapes, encoding_from_code_page};
+    use snipe_acadrust::io::dxf::code_page::{decode_legacy_escapes, encoding_from_code_page};
 
     if dxf.starts_with(b"AutoCAD Binary DXF") {
         return None;
     }
     let version =
-        super::native::header_value(dxf, b"$ACADVER").and_then(|(_, v)| std::str::from_utf8(v).ok()).map(acadrust::DxfVersion::from_version_string);
-    let unicode = version.is_some_and(|v| v >= acadrust::DxfVersion::AC1021);
-    let encoding = if version.is_some_and(|v| v < acadrust::DxfVersion::AC1021) {
+        super::native::header_value(dxf, b"$ACADVER").and_then(|(_, v)| std::str::from_utf8(v).ok()).map(snipe_acadrust::DxfVersion::from_version_string);
+    let unicode = version.is_some_and(|v| v >= snipe_acadrust::DxfVersion::AC1021);
+    let encoding = if version.is_some_and(|v| v < snipe_acadrust::DxfVersion::AC1021) {
         super::native::header_value(dxf, b"$DWGCODEPAGE").and_then(|(_, page)| std::str::from_utf8(page).ok()).and_then(encoding_from_code_page)
     } else {
         None
@@ -271,7 +271,7 @@ pub(super) fn keep_file_class_numbers(doc: &mut CadDocument, numbers: &HashMap<u
     if numbers.is_empty() {
         return;
     }
-    let number = |handle: acadrust::Handle| numbers.get(&handle.value()).copied().unwrap_or(0);
+    let number = |handle: snipe_acadrust::Handle| numbers.get(&handle.value()).copied().unwrap_or(0);
     let proxies: Vec<_> = doc
         .entities()
         .filter_map(|e| match e {
@@ -396,8 +396,8 @@ pub(super) fn restore_classes(doc: &mut CadDocument, classes: Vec<DxfClass>) -> 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use acadrust::entities::{EntityCommon, ExtendedEntity, RegisteredClassEntityData};
-    use acadrust::types::DxfVersion;
+    use snipe_acadrust::entities::{EntityCommon, ExtendedEntity, RegisteredClassEntityData};
+    use snipe_acadrust::types::DxfVersion;
 
     fn proxy_doc() -> CadDocument {
         let mut doc = CadDocument::new();
@@ -524,9 +524,9 @@ mod tests {
 
     #[test]
     fn unrepresentable_proxies_keep_other_geometry_and_bounded_diagnostics() {
-        use acadrust::entities::{Line, RawRecord};
-        use acadrust::objects::ProxyObject;
-        use acadrust::types::{Handle, Vector3};
+        use snipe_acadrust::entities::{Line, RawRecord};
+        use snipe_acadrust::objects::ProxyObject;
+        use snipe_acadrust::types::{Handle, Vector3};
         for count in [1, 10] {
             let mut doc = proxy_doc();
             if let Some(EntityType::Extended(e)) = doc.entities_mut().next()
@@ -580,8 +580,8 @@ mod tests {
     }
     #[test]
     fn semantic_records_keep_verbatim_data_and_mixed_payloads_are_reported() {
-        use acadrust::entities::RawRecord;
-        use acadrust::objects::{SemanticProperty, SemanticPropertyValue};
+        use snipe_acadrust::entities::RawRecord;
+        use snipe_acadrust::objects::{SemanticProperty, SemanticPropertyValue};
         for payload in [ProxyPayload::default(), ProxyPayload::from_bits(&[0x80], 1)] {
             let mut doc = CadDocument::new();
             let raw = RawRecord { data: vec![0xAA], handle_bits: 0, version: DxfVersion::AC1032 };
@@ -618,8 +618,8 @@ mod tests {
 #[cfg(test)]
 mod string_stream_tests {
     use super::*;
-    use acadrust::entities::{EntityCommon, ExtendedEntity, RawRecord, RegisteredClassEntityData};
-    use acadrust::types::DxfVersion;
+    use snipe_acadrust::entities::{EntityCommon, ExtendedEntity, RawRecord, RegisteredClassEntityData};
+    use snipe_acadrust::types::DxfVersion;
     use std::io::Cursor;
 
     #[test]
@@ -650,8 +650,8 @@ mod string_stream_tests {
                     }),
                 })))
                 .unwrap();
-            let bytes = acadrust::DwgWriter::write_to_vec(&source).unwrap();
-            let mut decoded = acadrust::DwgReader::from_stream(Cursor::new(bytes)).read().unwrap();
+            let bytes = snipe_acadrust::DwgWriter::write_to_vec(&source).unwrap();
+            let mut decoded = snipe_acadrust::DwgReader::from_stream(Cursor::new(bytes)).read().unwrap();
             let entity = decoded.entities().next().unwrap();
             let handle = entity.common().handle;
             let raw = entity.common().raw_record.clone().unwrap();
@@ -669,9 +669,9 @@ mod string_stream_tests {
             assert!(prepare(&mut decoded).is_empty());
             for _ in 0..2 {
                 let mut dxf = Vec::new();
-                acadrust::DxfWriter::new(&decoded).write_to_writer(&mut dxf).unwrap();
+                snipe_acadrust::DxfWriter::new(&decoded).write_to_writer(&mut dxf).unwrap();
                 let bytes = crate::dxf_to_dwg_as(&dxf, "AC1032").unwrap();
-                decoded = acadrust::DwgReader::from_stream(Cursor::new(bytes)).read().unwrap();
+                decoded = snipe_acadrust::DwgReader::from_stream(Cursor::new(bytes)).read().unwrap();
                 let p = decoded
                     .entities()
                     .find_map(|e| match e {
