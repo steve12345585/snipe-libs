@@ -3599,7 +3599,7 @@ dependencies = [
 name = "craft-indd"
 version = "0.1.0"
 dependencies = [
- "indd",
+ "snipe-indd-utils",
 ]
 
 [[package]]
@@ -8622,11 +8622,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6e44b0a4eaa4c82f441d50a963f2d5f05a787240aeee097597033e72accfd22f"
 
 [[package]]
-name = "indd"
-version = "0.1.0"
-source = "git+https://github.com/steve12345585/snipe-indd-utils?rev=7f3060e5bce78d21ea70e0d5eacb96edce15dfbe#7f3060e5bce78d21ea70e0d5eacb96edce15dfbe"
-
-[[package]]
 name = "indexmap"
 version = "2.14.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -13069,6 +13064,11 @@ dependencies = [
  "quote",
  "syn 2.0.119",
 ]
+
+[[package]]
+name = "snipe-indd-utils"
+version = "0.1.0"
+source = "git+https://github.com/steve12345585/snipe-indd-utils?rev=d61933d8bab44a62eaa4a8186652f8aeaa4bfd4a#d61933d8bab44a62eaa4a8186652f8aeaa4bfd4a"
 
 [[package]]
 name = "snipe-winprint"
