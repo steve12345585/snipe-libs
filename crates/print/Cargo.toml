@@ -43,7 +43,7 @@ egui = { workspace = true, optional = true }
 # Keep the public rgb re-export at a revision on main: a different Git rev gives
 # downstream GDI values a different Rust type identity even when the code is unchanged.
 # PDF loader updates below are independent of this public transport API.
-craft-winprint-gdi = { git = "https://github.com/steve12345585/snipe-winprint", rev = "bedb1ab87a049abb64f3dd1c2f904138f97d2183" }
+snipe-winprint-gdi = { git = "https://github.com/steve12345585/snipe-winprint", rev = "d048ccd2c4fb0c3d585ec5bb44606ee04693c9c0" }
 # Says why the printer list is empty when lpstat can't run (e.g. a Flatpak without CUPS tools),
 # and why a job went on with the paper the request names while the driver reported only one side
 # of it (storytold/craft-libs#7230).
@@ -79,7 +79,7 @@ craft-jpeg = { workspace = true }
 # than the Direct2D device's largest bitmap at the job's resolution at the highest resolution
 # that fits (winprint.rs#41, storytold/vectorcraft#12362). When a page fails there, the error
 # names the page and the call that failed (winprint.rs#42).
-winprint = { git = "https://github.com/steve12345585/snipe-winprint", rev = "bedb1ab87a049abb64f3dd1c2f904138f97d2183", default-features = false }
+snipe-winprint = { git = "https://github.com/steve12345585/snipe-winprint", rev = "d048ccd2c4fb0c3d585ec5bb44606ee04693c9c0", default-features = false }
 # GetDefaultPrinter (MIT).
 winsafe = { version = "0.0.29", default-features = false, features = ["winspool"] }
 # The job file's private folder.

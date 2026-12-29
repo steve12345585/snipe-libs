@@ -16,9 +16,9 @@ use std::borrow::Cow;
 use std::io::Write as _;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use winprint::printer::{DxgiPrintContextError, GdiPdfPrinter, GdiPdfPrinterError, JobStatus, PrinterDevice, WinPdfPrinter, WinPdfPrinterError};
-use winprint::ticket::document::{NS_PSK, OwnedName, PrintCapabilitiesDocument, PrintFeature, PrintTicketDocument, reader::ParsableXmlDocument as _};
-use winprint::ticket::{
+use snipe_winprint::printer::{DxgiPrintContextError, GdiPdfPrinter, GdiPdfPrinterError, JobStatus, PrinterDevice, WinPdfPrinter, WinPdfPrinterError};
+use snipe_winprint::ticket::document::{NS_PSK, OwnedName, PrintCapabilitiesDocument, PrintFeature, PrintTicketDocument, reader::ParsableXmlDocument as _};
+use snipe_winprint::ticket::{
     FeatureOptionPack as _, FeatureOptionPackWithPredefined as _, PageMediaSize, PrintCapabilities, PrintTicket, PrintTicketBuilder,
 };
 
@@ -178,7 +178,7 @@ fn resolve_paper_form<'a>(
 fn max_render_dpi(xps_driver: Option<bool>) -> Option<u32> {
     match xps_driver {
         Some(true) => None,
-        Some(false) | None => Some(winprint::printer::GDI_DRIVER_MAX_RASTER_DPI),
+        Some(false) | None => Some(snipe_winprint::printer::GDI_DRIVER_MAX_RASTER_DPI),
     }
 }
 
@@ -1075,7 +1075,7 @@ pub(crate) mod tests {
         for (repeat, message) in [(repeat, "Copy 2 of 3: Page 2 could not be drawn"), (None, "Page 4 could not be drawn")] {
             let mut error = WinPdfPrinterError::RenderAtResolution {
                 page: 4,
-                step: winprint::printer::PageStep::EndDraw,
+                step: snipe_winprint::printer::PageStep::EndDraw,
                 render_dpi: (300, 300),
                 render_size_px: (2550, 3300),
                 source: std::io::Error::from_raw_os_error(5).into(),

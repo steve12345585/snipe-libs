@@ -4525,7 +4525,6 @@ dependencies = [
  "craft-testkit",
  "craft-theme",
  "craft-ui",
- "craft-winprint-gdi",
  "egui",
  "js-sys",
  "log",
@@ -4534,11 +4533,12 @@ dependencies = [
  "serde",
  "serde_json",
  "skrifa 0.47.0",
+ "snipe-winprint",
+ "snipe-winprint-gdi",
  "tempfile",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
- "winprint",
  "winsafe",
 ]
 
@@ -5773,14 +5773,6 @@ dependencies = [
  "wayland-client",
  "winsafe",
  "x11rb",
-]
-
-[[package]]
-name = "craft-winprint-gdi"
-version = "0.1.0"
-source = "git+https://github.com/steve12345585/snipe-winprint?rev=bedb1ab87a049abb64f3dd1c2f904138f97d2183#bedb1ab87a049abb64f3dd1c2f904138f97d2183"
-dependencies = [
- "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -13079,6 +13071,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "snipe-winprint"
+version = "0.2.1"
+source = "git+https://github.com/steve12345585/snipe-winprint?rev=d048ccd2c4fb0c3d585ec5bb44606ee04693c9c0#d048ccd2c4fb0c3d585ec5bb44606ee04693c9c0"
+dependencies = [
+ "fmt-derive",
+ "scopeguard",
+ "strum 0.28.0",
+ "thiserror 2.0.21",
+ "windows",
+ "windows-core",
+ "windows-implement",
+ "windows-numerics",
+ "xml",
+]
+
+[[package]]
+name = "snipe-winprint-gdi"
+version = "0.1.0"
+source = "git+https://github.com/steve12345585/snipe-winprint?rev=d048ccd2c4fb0c3d585ec5bb44606ee04693c9c0#d048ccd2c4fb0c3d585ec5bb44606ee04693c9c0"
+dependencies = [
+ "windows-sys 0.61.2",
+]
+
+[[package]]
 name = "socket2"
 version = "0.6.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -15517,22 +15533,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "23b97319f7b8343df12cc98938e5c3eb436064524c8d2b4e30a1d3a36eecdf81"
 dependencies = [
  "memchr",
-]
-
-[[package]]
-name = "winprint"
-version = "0.2.1"
-source = "git+https://github.com/steve12345585/snipe-winprint?rev=bedb1ab87a049abb64f3dd1c2f904138f97d2183#bedb1ab87a049abb64f3dd1c2f904138f97d2183"
-dependencies = [
- "fmt-derive",
- "scopeguard",
- "strum 0.28.0",
- "thiserror 2.0.21",
- "windows",
- "windows-core",
- "windows-implement",
- "windows-numerics",
- "xml",
 ]
 
 [[package]]

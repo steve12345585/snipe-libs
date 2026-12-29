@@ -57,7 +57,7 @@ pub use windows_paper::{
 /// Callers perform ICC conversion and compose page pixels/vector strokes. Other platforms
 /// return `rgb::PrintError::Unsupported`; the PDF spooler remains independent of this API.
 pub mod rgb {
-    pub use craft_winprint_gdi::*;
+    pub use snipe_winprint_gdi::*;
 }
 
 /// Printer selection and job settings for egui (`ui` feature).
