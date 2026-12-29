@@ -1,6 +1,6 @@
 //! Integration tests of craft-ai-core: contract regressions.
 
-use craft_ai_core::*;
+use snipe_ai_core::*;
 
 fn draft(endpoint: &str) -> ConnectionDraft {
     let mut draft = ConnectionDraft::default();

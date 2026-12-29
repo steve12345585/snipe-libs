@@ -23,7 +23,7 @@ pub fn mcp_flag() -> bool {
 /// the app `app_id`: the `AI-MCP` flag is on and the launcher's app list names the app. Reads two
 /// small files; ask from a timer or a command, not every frame ([`AgentSwitch`] does that).
 pub fn launcher_allows(app_id: &str) -> bool {
-    mcp_flag() && craft_ai_agents::allowed(app_id)
+    mcp_flag() && snipe_ai_agents::allowed(app_id)
 }
 
 /// The launcher's switch for one app, watched on a thread so a frame can ask without touching the
@@ -48,7 +48,7 @@ impl AgentSwitch {
             std::thread::sleep(POLL);
             true
         };
-        Self::watch_with(flag, move || craft_ai_agents::allowed(app_id), tick, wake)
+        Self::watch_with(flag, move || snipe_ai_agents::allowed(app_id), tick, wake)
     }
 
     /// A switch that never changes: tests, the web, an app without agents.

@@ -1,9 +1,9 @@
 //! Drives the mock provider through the shared conformance checks.
 
-use craft_ai_core::conformance::run_lifecycle;
-use craft_ai_core::job::{Event, JobState, Output};
-use craft_ai_core::mock::{MockProvider, Outcome, Script};
-use craft_ai_core::*;
+use snipe_ai_core::conformance::run_lifecycle;
+use snipe_ai_core::job::{Event, JobState, Output};
+use snipe_ai_core::mock::{MockProvider, Outcome, Script};
+use snipe_ai_core::*;
 
 fn cap(s: &str) -> CapabilityId {
     CapabilityId::parse(s).unwrap()

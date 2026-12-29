@@ -70,7 +70,7 @@ pub use secret::SecretString;
 pub use store::StoreFile;
 
 #[cfg(test)]
-extern crate self as craft_ai_core;
+extern crate self as snipe_ai_core;
 
 #[cfg(test)]
 #[path = "../tests/main.rs"]
