@@ -206,7 +206,7 @@ pub fn cut_off() -> Reply {
 }
 
 pub fn link(token: &str) -> String {
-    format!("https://app.getartcraft.com/login/desktop#approval_token={token}")
+    format!("https://app.snipebrowser.com/login/desktop#approval_token={token}")
 }
 
 pub fn created_body(link: &str) -> String {

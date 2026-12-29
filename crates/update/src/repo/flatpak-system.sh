@@ -76,7 +76,7 @@ artcraft_remote() {
     printf '%s\n' "$remotes" | while IFS=$tab read -r name url _; do
         case "$name" in *-origin) continue ;; esac
         case "$url" in
-            oci+https://getartcraft.com | oci+https://getartcraft.com/) printf '%s\n' "$name"; break ;;
+            oci+https://snipebrowser.com | oci+https://snipebrowser.com/) printf '%s\n' "$name"; break ;;
         esac
     done
 }

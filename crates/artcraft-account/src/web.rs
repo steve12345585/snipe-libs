@@ -23,12 +23,12 @@ impl WebPage {
     /// The fixed address.
     pub const fn address(self) -> &'static str {
         match self {
-            Self::BuyCredits => "https://app.getartcraft.com/pricing#credits",
-            Self::AboutCredits => "https://app.getartcraft.com/pricing",
-            Self::Account => "https://app.getartcraft.com/",
-            Self::CreateAccount => "https://app.getartcraft.com/signup",
-            Self::Library => "https://app.getartcraft.com/library",
-            Self::Help => "https://getartcraft.com/support",
+            Self::BuyCredits => "https://app.snipebrowser.com/pricing#credits",
+            Self::AboutCredits => "https://app.snipebrowser.com/pricing",
+            Self::Account => "https://app.snipebrowser.com/",
+            Self::CreateAccount => "https://app.snipebrowser.com/signup",
+            Self::Library => "https://app.snipebrowser.com/library",
+            Self::Help => "https://snipebrowser.com/support",
         }
     }
 }

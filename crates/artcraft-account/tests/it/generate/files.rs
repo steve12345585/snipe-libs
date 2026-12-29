@@ -437,5 +437,5 @@ fn a_finished_picture_has_a_page_on_the_website() {
     let job = studio.started();
     assert!(job.web_address().is_none());
     let page = studio.follow(&job.id).web_address().unwrap();
-    assert_eq!(page.expose(), "https://app.getartcraft.com/media/needle_media");
+    assert_eq!(page.expose(), "https://app.snipebrowser.com/media/needle_media");
 }

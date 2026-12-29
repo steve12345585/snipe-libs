@@ -232,12 +232,12 @@ fn the_service_and_the_website_are_the_real_ones() {
     assert_eq!(config.base, "https://api.storyteller.ai");
     assert!(ArtCraftAccount::new(config).is_ok());
     for (page, address) in [
-        (WebPage::BuyCredits, "https://app.getartcraft.com/pricing#credits"),
-        (WebPage::AboutCredits, "https://app.getartcraft.com/pricing"),
-        (WebPage::Account, "https://app.getartcraft.com/"),
-        (WebPage::CreateAccount, "https://app.getartcraft.com/signup"),
-        (WebPage::Library, "https://app.getartcraft.com/library"),
-        (WebPage::Help, "https://getartcraft.com/support"),
+        (WebPage::BuyCredits, "https://app.snipebrowser.com/pricing#credits"),
+        (WebPage::AboutCredits, "https://app.snipebrowser.com/pricing"),
+        (WebPage::Account, "https://app.snipebrowser.com/"),
+        (WebPage::CreateAccount, "https://app.snipebrowser.com/signup"),
+        (WebPage::Library, "https://app.snipebrowser.com/library"),
+        (WebPage::Help, "https://snipebrowser.com/support"),
     ] {
         assert_eq!(page.address(), address);
     }

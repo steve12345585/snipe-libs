@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Checks craft_update::repo's root scripts against the live getartcraft.com repositories, in clean
+# Checks craft_update::repo's root scripts against the live snipebrowser.com repositories, in clean
 # distribution containers (needs podman and the network; the "Repository containers" job of
 # .github/workflows/update.yml runs it):
 #
@@ -107,13 +107,13 @@ echo "$out" | grep -q getartcraft || fail "apt did not read the repository"
 ! echo "$out" | grep -qE "^E:|NO_PUBKEY|not signed|^W: .*(GPG|signature)" || fail "$out"
 pass "apt verifies the repository"
 lacks craft apt list --upgradable || fail "phantom upgrade"; pass "no same-version upgrade"
-apt-cache policy texturecraft | grep -q "getartcraft.com/apt" || fail "no repository entry"; pass "installed package matches the repository entry"
+apt-cache policy texturecraft | grep -q "snipebrowser.com/apt" || fail "no repository entry"; pass "installed package matches the repository entry"
 setup deb move free true; same /etc/apt/sources.list.d/artcraft.sources "$before"; same /etc/apt/keyrings/artcraft.gpg "$key"
 [ "$(ls /etc/apt/sources.list.d | grep -c artcraft)" = 1 ] || fail "added twice"; pass "second run changes nothing"
 rm /etc/apt/sources.list.d/artcraft.sources
 setup deb move free true; [ ! -e /etc/apt/sources.list.d/artcraft.sources ] || fail "added again"; pass "a repository taken out stays out"
 rm -r /var/lib/artcraft
-echo "deb [signed-by=/etc/apt/keyrings/artcraft.gpg] https://getartcraft.com/apt stable main" > /etc/apt/sources.list.d/mine.list
+echo "deb [signed-by=/etc/apt/keyrings/artcraft.gpg] https://snipebrowser.com/apt stable main" > /etc/apt/sources.list.d/mine.list
 setup deb move free true; [ ! -e /etc/apt/sources.list.d/artcraft.sources ] || fail "added twice"; pass "a repository added under another name is left alone"
 apt-get -qq update 2>/dev/null
 curl -fsSLo /tmp/old.deb "$OLD_RELEASE.deb"
@@ -125,7 +125,7 @@ rm -r /etc/apt/sources.list.d/mine.list /var/lib/artcraft
 setup deb "move:texturecraft cadcraft" free true; [ -e /etc/apt/sources.list.d/artcraft.sources ] || fail "no repository"
 apt-mark showhold | grep -qx texturecraft && lacks "^cadcraft$" apt-mark showhold || fail "other holds than for the installed package: $(apt-mark showhold)"
 apt-get -qq update 2>/dev/null
-apt-cache policy texturecraft | grep -q "getartcraft.com/apt" || fail "no repository entry"
+apt-cache policy texturecraft | grep -q "snipebrowser.com/apt" || fail "no repository entry"
 lacks "^\(Inst\|Remv\) texturecraft " upgrades || fail "upgraded or removed"; pass "an app pinned earlier is held when the repository is added"
 setup deb move free dpkg --force-depends -i /tmp/old.deb >/dev/null 2>&1 || true
 lacks "^texturecraft$" apt-mark showhold || fail "still held"; pass "an update releases the hold of an app that is not pinned any more"

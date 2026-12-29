@@ -14,7 +14,7 @@ use jiff::Timestamp;
 use serde_json::{Value, json};
 use std::{fmt, sync::Arc, time::Duration};
 
-const APPROVAL_PAGE: &str = "https://app.getartcraft.com/login/desktop#approval_token=";
+const APPROVAL_PAGE: &str = "https://app.snipebrowser.com/login/desktop#approval_token=";
 /// The page the server names when it runs on this computer.
 const LOCAL_APPROVAL_PAGE: &str = "http://localhost:4201/login/desktop#approval_token=";
 /// The server's device and approval tokens: 32 bytes in URL-safe base64.

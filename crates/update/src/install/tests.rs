@@ -755,8 +755,8 @@ case "$*" in
 *"info --show-commit"*) cat "$dir/commit" ;;
 *" info "*) echo "Commit: $(cat "$dir/commit")"; [ ! -e "$dir/digest" ] || echo "Alt-id: $(cat "$dir/digest")" ;;
 *" remotes "*) [ ! -e "$dir/fail-list" ] || [ ! -s "$dir/remotes" ] || exit 1
-    printf 'photocraft-origin\toci+https://getartcraft.com\n'; cat "$dir/remotes" ;;
-*" remote-add "*) printf 'artcraft-oci\toci+https://getartcraft.com\n' > "$dir/remotes"; [ ! -e "$dir/raced" ] ;;
+    printf 'photocraft-origin\toci+https://snipebrowser.com\n'; cat "$dir/remotes" ;;
+*" remote-add "*) printf 'artcraft-oci\toci+https://snipebrowser.com\n' > "$dir/remotes"; [ ! -e "$dir/raced" ] ;;
 *" remote-delete "*) rm "$dir/remotes" ;;
 *" remote-ls "*) printf 'app/ai.storyteller.photocraft/x86_64/stable\t1.2.3\t0123456789ab\n' ;;
 *" install "*) {install} ;;
@@ -2472,7 +2472,7 @@ fn a_repository_is_added_once_and_stays_out_when_someone_takes_it_out() {
         assert_eq!(machine.etc(), before, "{format}: a stopped move adds nothing");
 
         assert_eq!(machine.run(&update), 0);
-        assert!(machine.read(file).contains("https://getartcraft.com/"), "{format}");
+        assert!(machine.read(file).contains("https://snipebrowser.com/"), "{format}");
         let added = machine.etc();
         assert_eq!(machine.run(&update), 0);
         assert_eq!(machine.etc(), added, "{format}: a second update changes nothing");
@@ -2491,10 +2491,10 @@ fn a_repository_is_added_once_and_stays_out_when_someone_takes_it_out() {
 #[trial]
 fn a_repository_that_is_there_under_another_name_is_left_alone() {
     for (format, file, text) in [
-        ("deb", "etc/apt/sources.list.d/mine.list", "deb https://getartcraft.com/apt stable main"),
-        ("rpm", "etc/yum.repos.d/mine.repo", "[mine]\nenabled=0\nbaseurl=https://getartcraft.com/rpm"),
+        ("deb", "etc/apt/sources.list.d/mine.list", "deb https://snipebrowser.com/apt stable main"),
+        ("rpm", "etc/yum.repos.d/mine.repo", "[mine]\nenabled=0\nbaseurl=https://snipebrowser.com/rpm"),
         ("rpm", "etc/yum.repos.d/mirror.repo", "[artcraft]\nbaseurl=https://mirror.example/rpm"),
-        ("arch", "etc/pacman.d/mine.conf", "[mine]\nServer = https://getartcraft.com/arch/$arch"),
+        ("arch", "etc/pacman.d/mine.conf", "[mine]\nServer = https://snipebrowser.com/arch/$arch"),
         // A mirror in the file Craft would write.
         ("deb", "etc/apt/sources.list.d/artcraft.sources", "URIs: https://mirror.example/apt"),
         ("rpm", "etc/yum.repos.d/artcraft.repo", "[artcraft]\nbaseurl=https://mirror.example/rpm"),
@@ -3179,7 +3179,7 @@ impl Default for SystemFlatpak<'_> {
             reference: "app/ai.storyteller.texturecraft/x86_64/stable",
             origin: "texturecraft-origin\n",
             remotes: "",
-            added: "artcraft-oci\\toci+https://getartcraft.com\\n",
+            added: "artcraft-oci\\toci+https://snipebrowser.com\\n",
             remote_add_fails: false,
             listing: "app/ai.storyteller.texturecraft/x86_64/stable\\t0.7.4\\t0123456789abcdef\\n",
             remote_install_fails: false,
@@ -3261,7 +3261,7 @@ fn a_system_bundle_moves_onto_the_remote_only_when_it_has_the_version() {
     }
 
     // A remote someone added under another name is used as it is.
-    let (out, calls) = SystemFlatpak { remotes: "mine\\toci+https://getartcraft.com/\\n", ..new() }.update("0.7.4");
+    let (out, calls) = SystemFlatpak { remotes: "mine\\toci+https://snipebrowser.com/\\n", ..new() }.update("0.7.4");
     assert_eq!(out, "ARTCRAFT-MIGRATED", "{calls:?}");
     assert!(!calls.iter().any(|c| c.contains("remote-add")));
     assert!(calls.iter().any(|c| c.ends_with("install --reinstall -y --noninteractive mine app/ai.storyteller.texturecraft/x86_64/stable")));

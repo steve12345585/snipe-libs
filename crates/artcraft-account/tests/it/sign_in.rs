@@ -166,8 +166,8 @@ fn starting_sends_one_request_whatever_comes_back() {
 fn only_the_approval_page_with_one_token_is_accepted() {
     let good = link(APPROVAL);
     let wrong = [
-        good.replace("app.getartcraft.com", "app.getartcraft.com.evil.example"),
-        good.replace("app.getartcraft.com", "me@evil.example"),
+        good.replace("app.snipebrowser.com", "app.snipebrowser.com.evil.example"),
+        good.replace("app.snipebrowser.com", "me@evil.example"),
         good.replace("https", "http"),
         good.replace("/login/desktop", "/login"),
         good.replace('#', "?"),

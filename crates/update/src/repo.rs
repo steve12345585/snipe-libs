@@ -1,11 +1,11 @@
-//! The ArtCraft package repositories on getartcraft.com, and moving an install onto them.
+//! The ArtCraft package repositories on snipebrowser.com, and moving an install onto them.
 //!
 //! An app installed from a downloaded `.deb`, `.rpm`, Arch package or `.flatpak` bundle gets no
 //! updates from the system's own package tools. When Craft installs or updates such a file, it
 //! points the package manager at the matching repository only when a current catalog allows it,
 //! so `apt`, `dnf`, `zypper`, `pacman`, `flatpak update` and software centers can keep the app
 //! current from then on. An install can succeed without adding the repository. The
-//! files follow <https://getartcraft.com/linux> except that RPM uses the embedded key on disk.
+//! files follow <https://snipebrowser.com/linux> except that RPM uses the embedded key on disk.
 //! Existing repositories are left alone. A package repository someone removed stays out.
 //! The Flatpak remote is added again when another bundle install moves.
 //!
@@ -97,10 +97,10 @@ pub fn allowed(format: &str) -> bool {
 /// The ArtCraft Linux Release Signing Key, which signs every repository's metadata and packages.
 pub const FINGERPRINT: &str = "2B76741B414AAD6CD33E631213A005C0B9D7C3ED";
 
-/// The release key, ASCII-armoured (`https://getartcraft.com/keys/artcraft.asc`).
+/// The release key, ASCII-armoured (`https://snipebrowser.com/keys/artcraft.asc`).
 pub const KEY_ASC: &str = include_str!("repo/artcraft.asc");
 
-/// The Flatpak remote descriptor (`https://getartcraft.com/artcraft-oci.flatpakrepo`).
+/// The Flatpak remote descriptor (`https://snipebrowser.com/artcraft-oci.flatpakrepo`).
 pub const FLATPAKREPO: &str = include_str!("repo/artcraft-oci.flatpakrepo");
 
 /// The name the Flatpak remote is added under, as the website's instructions name it.
@@ -256,18 +256,18 @@ pub(crate) mod tests {
     #[trial]
     fn the_descriptors_point_at_getartcraft_com_and_trust_only_the_release_key() {
         let sources = include_str!("repo/artcraft.sources");
-        assert!(sources.contains("URIs: https://getartcraft.com/apt") && sources.contains("Signed-By: /etc/apt/keyrings/artcraft.gpg"), "{sources}");
+        assert!(sources.contains("URIs: https://snipebrowser.com/apt") && sources.contains("Signed-By: /etc/apt/keyrings/artcraft.gpg"), "{sources}");
         let repo = include_str!("repo/artcraft.repo");
-        assert!(repo.contains("baseurl=https://getartcraft.com/rpm") && repo.contains("gpgcheck=1") && repo.contains("repo_gpgcheck=1"), "{repo}");
+        assert!(repo.contains("baseurl=https://snipebrowser.com/rpm") && repo.contains("gpgcheck=1") && repo.contains("repo_gpgcheck=1"), "{repo}");
         assert!(repo.contains("gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-artcraft"));
         let pacman = include_str!("repo/artcraft.conf");
         assert!(
             pacman.starts_with("[artcraft]")
                 && pacman.contains("SigLevel = Required")
-                && pacman.contains("Server = https://getartcraft.com/arch/$arch")
+                && pacman.contains("Server = https://snipebrowser.com/arch/$arch")
         );
-        assert!(FLATPAKREPO.contains("Url=oci+https://getartcraft.com\n"), "{FLATPAKREPO}");
-        assert!(crate::packages::is_artcraft_remote(FLATPAK_REMOTE, &format!("{FLATPAK_REMOTE}\toci+https://getartcraft.com")));
+        assert!(FLATPAKREPO.contains("Url=oci+https://snipebrowser.com\n"), "{FLATPAKREPO}");
+        assert!(crate::packages::is_artcraft_remote(FLATPAK_REMOTE, &format!("{FLATPAK_REMOTE}\toci+https://snipebrowser.com")));
     }
 
     #[trial]

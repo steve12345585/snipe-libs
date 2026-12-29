@@ -13,7 +13,7 @@ const VERSION: u64 = 1;
 const ID_LEN: usize = 32;
 /// Longer than any identifier of ArtCraft.
 const MAX_TOKEN: usize = 128;
-const WEB_PAGE: &str = "https://app.getartcraft.com/media/";
+const WEB_PAGE: &str = "https://app.snipebrowser.com/media/";
 
 /// Which picture. An app keeps it as text with [`Self::as_str`] and does not show it.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
