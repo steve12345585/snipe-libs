@@ -47,7 +47,7 @@ pub(crate) fn dwg_to_dxf_streamed(
     let mut capped = Capped { out, written: 0, limit: limits.max_dxf_bytes, failed: None };
     let written = std::panic::catch_unwind(AssertUnwindSafe(|| {
         let mut groups = Groups { out: BufWriter::with_capacity(CHUNK, &mut capped), pending: Vec::new(), changes: Changes::of(&doc) };
-        let written = acadrust::DxfWriter::new(&doc).write_to_writer(&mut groups).map_err(|e| e.to_string());
+        let written = snipe_acadrust::DxfWriter::new(&doc).write_to_writer(&mut groups).map_err(|e| e.to_string());
         let ended = written.and_then(|()| groups.end().map_err(|e| e.to_string()));
         // What is still buffered after a failure is not written: a failed writer would be asked again.
         let (_, _unwritten) = groups.out.into_parts();
@@ -164,12 +164,12 @@ struct Changes<'d> {
 }
 
 impl<'d> Changes<'d> {
-    fn of(doc: &'d acadrust::CadDocument) -> Self {
+    fn of(doc: &'d snipe_acadrust::CadDocument) -> Self {
         Self { header: HeaderVars::of(&doc.header), contents: MTextContents::of(doc), styles: TableStyleStrings::of(doc) }
     }
 
     fn write(&mut self, code: &[u8], value: &[u8], out: &mut impl Write) -> std::io::Result<()> {
-        let failed = |e: acadrust::error::DxfError| std::io::Error::other(e.to_string());
+        let failed = |e: snipe_acadrust::error::DxfError| std::io::Error::other(e.to_string());
         self.header.before(code, value, out)?;
         if let Some(styles) = &mut self.styles {
             styles.before(code, value, out).map_err(failed)?;
@@ -205,7 +205,7 @@ struct HeaderVars {
 }
 
 impl HeaderVars {
-    fn of(header: &acadrust::document::HeaderVariables) -> Self {
+    fn of(header: &snipe_acadrust::document::HeaderVariables) -> Self {
         Self { place: HeaderPlace::Start, missing: unwritten_header_vars(header).into() }
     }
 
@@ -246,24 +246,24 @@ mod tests {
     /// A DWG whose DXF the bridge changes in each of its ways: contents acadrust's writer would
     /// change, strings on a table style, and header variables it leaves out.
     fn dwg(version: &str) -> Vec<u8> {
-        let mut doc = acadrust::CadDocument::new();
-        doc.version = acadrust::DxfVersion::AC1032;
+        let mut doc = snipe_acadrust::CadDocument::new();
+        doc.version = snipe_acadrust::DxfVersion::AC1032;
         // A DWG names the application of its xdata by the handle in the APPID table, so xdata of
         // an application that is not registered is left out of every version.
-        let mut app = acadrust::tables::AppId::new(CADCRAFT_APP);
+        let mut app = snipe_acadrust::tables::AppId::new(CADCRAFT_APP);
         app.handle = doc.allocate_handle();
         doc.app_ids.add(app).unwrap();
         let style = doc.objects.values_mut().find_map(|o| match o {
-            acadrust::objects::ObjectType::TableStyle(style) => Some(style),
+            snipe_acadrust::objects::ObjectType::TableStyle(style) => Some(style),
             _ => None,
         });
         style.unwrap().raw_dxf_codes = Some(vec![(1001, CADCRAFT_APP.to_string()), (1000, "a row of costs".to_string())]);
         for value in ["one ^ two ", "plain "] {
-            let text = acadrust::MText::with_value(value.repeat(90), acadrust::Vector3::ZERO);
-            doc.add_entity(acadrust::EntityType::MText(Box::new(text))).unwrap();
+            let text = snipe_acadrust::MText::with_value(value.repeat(90), snipe_acadrust::Vector3::ZERO);
+            doc.add_entity(snipe_acadrust::EntityType::MText(Box::new(text))).unwrap();
         }
         let mut dxf = CappedWriter { buf: Vec::new(), limit: usize::MAX, exceeded: false };
-        acadrust::DxfWriter::new(&doc).write_to_writer(&mut dxf).unwrap();
+        snipe_acadrust::DxfWriter::new(&doc).write_to_writer(&mut dxf).unwrap();
         mtext_contents(&doc, &mut dxf).unwrap();
         dxf_to_dwg_as(&dxf.buf, version).unwrap()
     }
@@ -314,7 +314,7 @@ mod tests {
 
     #[test]
     fn groups_that_arrive_in_pieces_are_handed_on_whole() {
-        let doc = acadrust::CadDocument::new();
+        let doc = snipe_acadrust::CadDocument::new();
         let text = b"  0\r\nSECTION\r\n  2\r\nENTITIES\r\n  0\r\nEOF";
         let mut groups = Groups { out: Vec::new(), pending: Vec::new(), changes: Changes::of(&doc) };
         for piece in text.chunks(3) {
