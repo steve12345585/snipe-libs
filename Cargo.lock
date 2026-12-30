@@ -3,31 +3,6 @@
 version = 4
 
 [[package]]
-name = "acadrust"
-version = "0.6.9"
-source = "git+https://github.com/storytold/acadrust.git?rev=468b9d8e317755209020d5d3f2f1c8a76210c47f#468b9d8e317755209020d5d3f2f1c8a76210c47f"
-dependencies = [
- "anyhow",
- "bitflags 2.13.2",
- "byteorder",
- "encoding_rs",
- "flate2",
- "foldhash 0.2.0",
- "indexmap",
- "itoa",
- "memchr",
- "memmap2",
- "nom 7.1.3",
- "oem_cp",
- "once_cell",
- "rayon",
- "ryu",
- "thiserror 2.0.21",
- "web-time",
- "whichever",
-]
-
-[[package]]
 name = "accesskit"
 version = "0.25.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -301,6 +276,15 @@ dependencies = [
  "keyring-core",
  "log",
  "security-framework",
+]
+
+[[package]]
+name = "approx"
+version = "0.4.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3f2a05fd1bd10b2527e20a2cd32d8873d115b8b39fe219ee25f42a8aca6ba278"
+dependencies = [
+ "num-traits",
 ]
 
 [[package]]
@@ -601,7 +585,7 @@ dependencies = [
  "arg_enum_proc_macro",
  "arrayvec",
  "log",
- "num-rational",
+ "num-rational 0.4.2",
  "num-traits",
  "pastey 0.1.1",
  "rayon",
@@ -620,7 +604,7 @@ dependencies = [
  "arrayvec",
  "log",
  "nom 8.0.0",
- "num-rational",
+ "num-rational 0.4.2",
  "v_frame",
 ]
 
@@ -2154,16 +2138,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "craft-ai-agents"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-ai-integrations?rev=d94a3593adcff504eaaad9e5aee4c84fd2f07a72#d94a3593adcff504eaaad9e5aee4c84fd2f07a72"
-dependencies = [
- "dirs",
- "serde",
- "serde_json",
-]
-
-[[package]]
 name = "craft-ai-core"
 version = "0.1.0"
 dependencies = [
@@ -2531,7 +2505,6 @@ dependencies = [
 name = "craft-control"
 version = "0.1.0"
 dependencies = [
- "craft-ai-agents",
  "craft-atomic",
  "craft-control-protocol",
  "craft-flags",
@@ -2544,6 +2517,7 @@ dependencies = [
  "proptest",
  "serde",
  "serde_json",
+ "snipe-ai-agents",
  "socket2",
  "tempfile",
 ]
@@ -2851,10 +2825,10 @@ dependencies = [
 name = "craft-dwg"
 version = "0.1.0"
 dependencies = [
- "acadrust",
  "craft-dxf",
  "craft-memory",
  "log",
+ "snipe-acadrust",
 ]
 
 [[package]]
@@ -3267,10 +3241,10 @@ version = "0.1.0"
 dependencies = [
  "brotli 9.1.1",
  "craft-testkit",
- "harfbuzz-subset-sys",
  "rustybuzz",
  "serde_json",
  "skrifa 0.49.0",
+ "snipe-harfbuzz-subset-sys",
  "thiserror 2.0.21",
  "unicode-normalization",
  "write-fonts 0.55.0",
@@ -3658,7 +3632,7 @@ dependencies = [
 name = "craft-indd"
 version = "0.1.0"
 dependencies = [
- "indd",
+ "snipe-indd-utils",
 ]
 
 [[package]]
@@ -4660,7 +4634,6 @@ dependencies = [
  "craft-theme",
  "craft-ui",
  "craft-win32",
- "craft-winprint-gdi",
  "egui",
  "js-sys",
  "log",
@@ -4669,11 +4642,12 @@ dependencies = [
  "serde",
  "serde_json",
  "skrifa 0.47.0",
+ "snipe-winprint",
+ "snipe-winprint-gdi",
  "tempfile",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
- "winprint",
  "winsafe",
 ]
 
@@ -5928,14 +5902,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "craft-winprint-gdi"
-version = "0.1.0"
-source = "git+https://github.com/storytold/winprint.rs?rev=e157fbd3e89989cc3deb4db63dd3f527c76673bb#e157fbd3e89989cc3deb4db63dd3f527c76673bb"
-dependencies = [
- "windows-sys 0.61.2",
-]
-
-[[package]]
 name = "craft-wordmodel"
 version = "0.1.0"
 dependencies = [
@@ -6761,7 +6727,7 @@ dependencies = [
 [[package]]
 name = "ecolor"
 version = "0.37.0"
-source = "git+https://github.com/storytold/egui.git?rev=3825167ffcd80f99c1c72993f084d7cd86c50ba9#3825167ffcd80f99c1c72993f084d7cd86c50ba9"
+source = "git+https://github.com/steve12345585/snipe-egui.git?rev=ab4d516a899375a3a12f4da54898ca6749a177b6#ab4d516a899375a3a12f4da54898ca6749a177b6"
 dependencies = [
  "bytemuck",
  "emath",
@@ -6820,7 +6786,7 @@ dependencies = [
 [[package]]
 name = "eframe"
 version = "0.37.0"
-source = "git+https://github.com/storytold/egui.git?rev=3825167ffcd80f99c1c72993f084d7cd86c50ba9#3825167ffcd80f99c1c72993f084d7cd86c50ba9"
+source = "git+https://github.com/steve12345585/snipe-egui.git?rev=ab4d516a899375a3a12f4da54898ca6749a177b6#ab4d516a899375a3a12f4da54898ca6749a177b6"
 dependencies = [
  "ahash",
  "bytemuck",
@@ -6855,7 +6821,7 @@ dependencies = [
 [[package]]
 name = "egui"
 version = "0.37.0"
-source = "git+https://github.com/storytold/egui.git?rev=3825167ffcd80f99c1c72993f084d7cd86c50ba9#3825167ffcd80f99c1c72993f084d7cd86c50ba9"
+source = "git+https://github.com/steve12345585/snipe-egui.git?rev=ab4d516a899375a3a12f4da54898ca6749a177b6#ab4d516a899375a3a12f4da54898ca6749a177b6"
 dependencies = [
  "accesskit",
  "ahash",
@@ -6874,7 +6840,7 @@ dependencies = [
 [[package]]
 name = "egui-wgpu"
 version = "0.37.0"
-source = "git+https://github.com/storytold/egui.git?rev=3825167ffcd80f99c1c72993f084d7cd86c50ba9#3825167ffcd80f99c1c72993f084d7cd86c50ba9"
+source = "git+https://github.com/steve12345585/snipe-egui.git?rev=ab4d516a899375a3a12f4da54898ca6749a177b6#ab4d516a899375a3a12f4da54898ca6749a177b6"
 dependencies = [
  "ahash",
  "bytemuck",
@@ -6893,7 +6859,7 @@ dependencies = [
 [[package]]
 name = "egui-winit"
 version = "0.37.0"
-source = "git+https://github.com/storytold/egui.git?rev=3825167ffcd80f99c1c72993f084d7cd86c50ba9#3825167ffcd80f99c1c72993f084d7cd86c50ba9"
+source = "git+https://github.com/steve12345585/snipe-egui.git?rev=ab4d516a899375a3a12f4da54898ca6749a177b6#ab4d516a899375a3a12f4da54898ca6749a177b6"
 dependencies = [
  "arboard",
  "block2 0.6.2",
@@ -6914,7 +6880,7 @@ dependencies = [
 [[package]]
 name = "egui_glow"
 version = "0.37.0"
-source = "git+https://github.com/storytold/egui.git?rev=3825167ffcd80f99c1c72993f084d7cd86c50ba9#3825167ffcd80f99c1c72993f084d7cd86c50ba9"
+source = "git+https://github.com/steve12345585/snipe-egui.git?rev=ab4d516a899375a3a12f4da54898ca6749a177b6#ab4d516a899375a3a12f4da54898ca6749a177b6"
 dependencies = [
  "bytemuck",
  "egui",
@@ -6927,7 +6893,7 @@ dependencies = [
 [[package]]
 name = "egui_kittest"
 version = "0.37.0"
-source = "git+https://github.com/storytold/egui.git?rev=3825167ffcd80f99c1c72993f084d7cd86c50ba9#3825167ffcd80f99c1c72993f084d7cd86c50ba9"
+source = "git+https://github.com/steve12345585/snipe-egui.git?rev=ab4d516a899375a3a12f4da54898ca6749a177b6#ab4d516a899375a3a12f4da54898ca6749a177b6"
 dependencies = [
  "eframe",
  "egui",
@@ -6980,7 +6946,7 @@ dependencies = [
 [[package]]
 name = "emath"
 version = "0.37.0"
-source = "git+https://github.com/storytold/egui.git?rev=3825167ffcd80f99c1c72993f084d7cd86c50ba9#3825167ffcd80f99c1c72993f084d7cd86c50ba9"
+source = "git+https://github.com/steve12345585/snipe-egui.git?rev=ab4d516a899375a3a12f4da54898ca6749a177b6#ab4d516a899375a3a12f4da54898ca6749a177b6"
 dependencies = [
  "bytemuck",
 ]
@@ -7053,7 +7019,7 @@ dependencies = [
 [[package]]
 name = "epaint"
 version = "0.37.0"
-source = "git+https://github.com/storytold/egui.git?rev=3825167ffcd80f99c1c72993f084d7cd86c50ba9#3825167ffcd80f99c1c72993f084d7cd86c50ba9"
+source = "git+https://github.com/steve12345585/snipe-egui.git?rev=ab4d516a899375a3a12f4da54898ca6749a177b6#ab4d516a899375a3a12f4da54898ca6749a177b6"
 dependencies = [
  "ahash",
  "bytemuck",
@@ -7072,6 +7038,7 @@ dependencies = [
  "unicode-bidi",
  "unicode-general-category",
  "unicode-properties",
+ "unicode-script",
  "unicode-segmentation",
  "vello_cpu 0.2.0",
 ]
@@ -7079,7 +7046,7 @@ dependencies = [
 [[package]]
 name = "epaint_default_fonts"
 version = "0.37.0"
-source = "git+https://github.com/storytold/egui.git?rev=3825167ffcd80f99c1c72993f084d7cd86c50ba9#3825167ffcd80f99c1c72993f084d7cd86c50ba9"
+source = "git+https://github.com/steve12345585/snipe-egui.git?rev=ab4d516a899375a3a12f4da54898ca6749a177b6#ab4d516a899375a3a12f4da54898ca6749a177b6"
 dependencies = [
  "brotli 9.1.1",
  "brotli-decompressor 6.3.1",
@@ -7704,7 +7671,7 @@ dependencies = [
  "gemm-f16",
  "gemm-f32",
  "gemm-f64",
- "num-complex",
+ "num-complex 0.4.6",
  "num-traits",
  "paste",
  "raw-cpuid",
@@ -7719,7 +7686,7 @@ checksum = "086936dbdcb99e37aad81d320f98f670e53c1e55a98bee70573e83f95beb128c"
 dependencies = [
  "dyn-stack",
  "gemm-common",
- "num-complex",
+ "num-complex 0.4.6",
  "num-traits",
  "paste",
  "raw-cpuid",
@@ -7734,7 +7701,7 @@ checksum = "20c8aeeeec425959bda4d9827664029ba1501a90a0d1e6228e48bef741db3a3f"
 dependencies = [
  "dyn-stack",
  "gemm-common",
- "num-complex",
+ "num-complex 0.4.6",
  "num-traits",
  "paste",
  "raw-cpuid",
@@ -7751,7 +7718,7 @@ dependencies = [
  "dyn-stack",
  "half",
  "libm",
- "num-complex",
+ "num-complex 0.4.6",
  "num-traits",
  "once_cell",
  "paste",
@@ -7772,7 +7739,7 @@ dependencies = [
  "gemm-common",
  "gemm-f32",
  "half",
- "num-complex",
+ "num-complex 0.4.6",
  "num-traits",
  "paste",
  "raw-cpuid",
@@ -7788,7 +7755,7 @@ checksum = "02e0b8c9da1fbec6e3e3ab2ce6bc259ef18eb5f6f0d3e4edf54b75f9fd41a81c"
 dependencies = [
  "dyn-stack",
  "gemm-common",
- "num-complex",
+ "num-complex 0.4.6",
  "num-traits",
  "paste",
  "raw-cpuid",
@@ -7803,7 +7770,7 @@ checksum = "056131e8f2a521bfab322f804ccd652520c79700d81209e9d9275bbdecaadc6a"
 dependencies = [
  "dyn-stack",
  "gemm-common",
- "num-complex",
+ "num-complex 0.4.6",
  "num-traits",
  "paste",
  "raw-cpuid",
@@ -7918,12 +7885,6 @@ dependencies = [
  "log",
  "xml-rs",
 ]
-
-[[package]]
-name = "glam"
-version = "0.15.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3abb554f8ee44336b72d522e0a7fe86a29e09f839a36022fa869a7dfe941a54b"
 
 [[package]]
 name = "glam"
@@ -8122,14 +8083,6 @@ dependencies = [
  "rand 0.9.5",
  "rand_distr",
  "zerocopy",
-]
-
-[[package]]
-name = "harfbuzz-subset-sys"
-version = "0.1.0+harfbuzz-15.0.0"
-source = "git+https://github.com/storytold/harfbuzz.git?rev=cc507829e86aaddaefaf7087a6399dfe76204e77#cc507829e86aaddaefaf7087a6399dfe76204e77"
-dependencies = [
- "cc",
 ]
 
 [[package]]
@@ -8785,11 +8738,6 @@ name = "imgref"
 version = "1.12.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6e44b0a4eaa4c82f441d50a963f2d5f05a787240aeee097597033e72accfd22f"
-
-[[package]]
-name = "indd"
-version = "0.1.0"
-source = "git+https://github.com/storytold/indd-utils?rev=7f3060e5bce78d21ea70e0d5eacb96edce15dfbe#7f3060e5bce78d21ea70e0d5eacb96edce15dfbe"
 
 [[package]]
 name = "indexmap"
@@ -9756,6 +9704,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "fc04a4c58212d57930a24bf47d3fa87485264a3a054e9c10e042eb373573ad3c"
 
 [[package]]
+name = "matrixmultiply"
+version = "0.3.11"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3f607c237553f086e7043417a51df26b2eb899d3caff94e6a67592ff992fedc7"
+dependencies = [
+ "autocfg",
+ "rawpointer",
+]
+
+[[package]]
 name = "maybe-owned"
 version = "0.3.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -9837,7 +9795,7 @@ version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7d0b56b403871a8f992ca626d52cc0a690d4841baea8955dc4af6304ac62f8b0"
 dependencies = [
- "glam 0.15.2",
+ "nalgebra",
 ]
 
 [[package]]
@@ -10005,6 +9963,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "nalgebra"
+version = "0.26.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "476d1d59fe02fe54c86356e91650cd892f392782a1cb9fc524ec84f7aa9e1d06"
+dependencies = [
+ "approx",
+ "matrixmultiply",
+ "num-complex 0.3.1",
+ "num-rational 0.3.2",
+ "num-traits",
+ "simba",
+ "typenum",
+]
+
+[[package]]
 name = "ndk"
 version = "0.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -10169,10 +10142,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "35bd024e8b2ff75562e5f34e7f4905839deb4b22955ef5e73d2fea1b9813cb23"
 dependencies = [
  "num-bigint",
- "num-complex",
+ "num-complex 0.4.6",
  "num-integer",
  "num-iter",
- "num-rational",
+ "num-rational 0.4.2",
  "num-traits",
 ]
 
@@ -10191,6 +10164,15 @@ name = "num-cmp"
 version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "63335b2e2c34fae2fb0aa2cecfd9f0832a1e24b3b32ecec612c3426d46dc8aaa"
+
+[[package]]
+name = "num-complex"
+version = "0.3.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "747d632c0c558b87dbabbe6a82f3b4ae03720d0646ac5b7b4dae89394be5f2c5"
+dependencies = [
+ "num-traits",
+]
 
 [[package]]
 name = "num-complex"
@@ -10234,6 +10216,17 @@ version = "0.1.46"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c92800bd69a1eac91786bcfe9da64a897eb72911b8dc3095decbd07429e8048b"
 dependencies = [
+ "num-integer",
+ "num-traits",
+]
+
+[[package]]
+name = "num-rational"
+version = "0.3.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "12ac428b1cb17fce6f731001d307d351ec70a6d202fc2e60f7d4c5e42d8f4f07"
+dependencies = [
+ "autocfg",
  "num-integer",
  "num-traits",
 ]
@@ -11705,7 +11698,7 @@ dependencies = [
  "bytemuck",
  "cfg-if",
  "libm",
- "num-complex",
+ "num-complex 0.4.6",
  "paste",
  "pulp-wasm-simd-flag",
  "raw-cpuid",
@@ -11938,6 +11931,12 @@ dependencies = [
  "objc2-foundation 0.3.2",
  "objc2-quartz-core 0.3.2",
 ]
+
+[[package]]
+name = "rawpointer"
+version = "0.2.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "60a357793950651c4ed0f3f52338f53b2f809f32d83a07f72909fa13e4c6c1e3"
 
 [[package]]
 name = "rayon"
@@ -12988,6 +12987,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "simba"
+version = "0.4.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5132a955559188f3d13c9ba831e77c802ddc8782783f050ed0c52f5988b95f4c"
+dependencies = [
+ "approx",
+ "num-complex 0.3.1",
+ "num-traits",
+ "paste",
+]
+
+[[package]]
 name = "simd-adler32"
 version = "0.3.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -13168,6 +13179,78 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 2.0.119",
+]
+
+[[package]]
+name = "snipe-acadrust"
+version = "0.6.9"
+source = "git+https://github.com/steve12345585/snipe-acadrust.git?rev=e87ccf5291ad6ccb97eb10a803462d9eed55104f#e87ccf5291ad6ccb97eb10a803462d9eed55104f"
+dependencies = [
+ "anyhow",
+ "bitflags 2.13.2",
+ "byteorder",
+ "encoding_rs",
+ "flate2",
+ "foldhash 0.2.0",
+ "indexmap",
+ "itoa",
+ "memchr",
+ "memmap2",
+ "nom 7.1.3",
+ "oem_cp",
+ "once_cell",
+ "rayon",
+ "ryu",
+ "thiserror 2.0.21",
+ "web-time",
+ "whichever",
+]
+
+[[package]]
+name = "snipe-ai-agents"
+version = "0.1.0"
+source = "git+https://github.com/steve12345585/snipe-ai-integrations?rev=c5a8ea2e5c71e72012c2e003512a33470f1bbd1f#c5a8ea2e5c71e72012c2e003512a33470f1bbd1f"
+dependencies = [
+ "dirs",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "snipe-harfbuzz-subset-sys"
+version = "0.1.0+harfbuzz-15.0.0"
+source = "git+https://github.com/steve12345585/snipe-harfbuzz.git?rev=3949b2e2ee21801b8cbfd91d717be62b680efae4#3949b2e2ee21801b8cbfd91d717be62b680efae4"
+dependencies = [
+ "cc",
+]
+
+[[package]]
+name = "snipe-indd-utils"
+version = "0.1.0"
+source = "git+https://github.com/steve12345585/snipe-indd-utils?rev=d61933d8bab44a62eaa4a8186652f8aeaa4bfd4a#d61933d8bab44a62eaa4a8186652f8aeaa4bfd4a"
+
+[[package]]
+name = "snipe-winprint"
+version = "0.2.1"
+source = "git+https://github.com/steve12345585/snipe-winprint?rev=d048ccd2c4fb0c3d585ec5bb44606ee04693c9c0#d048ccd2c4fb0c3d585ec5bb44606ee04693c9c0"
+dependencies = [
+ "fmt-derive",
+ "scopeguard",
+ "strum 0.28.0",
+ "thiserror 2.0.21",
+ "windows",
+ "windows-core",
+ "windows-implement",
+ "windows-numerics",
+ "xml",
+]
+
+[[package]]
+name = "snipe-winprint-gdi"
+version = "0.1.0"
+source = "git+https://github.com/steve12345585/snipe-winprint?rev=d048ccd2c4fb0c3d585ec5bb44606ee04693c9c0#d048ccd2c4fb0c3d585ec5bb44606ee04693c9c0"
+dependencies = [
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -13501,7 +13584,7 @@ dependencies = [
  "bytemuck",
  "lazy_static",
  "log",
- "num-complex",
+ "num-complex 0.4.6",
  "smallvec",
 ]
 
@@ -14395,7 +14478,7 @@ checksum = "accd4ea62f7bb7a82fe23066fb0957d48ef677f6eeb8215f372f52e48bb32426"
 [[package]]
 name = "vectorcraft-brush"
 version = "0.18.0"
-source = "git+https://github.com/storytold/vectorcraft.git?rev=6b3a6b8788ebcb420d69449199cbdf323888d27e#6b3a6b8788ebcb420d69449199cbdf323888d27e"
+source = "git+https://github.com/steve12345585/SnipeVector.git?rev=6b3a6b8788ebcb420d69449199cbdf323888d27e#6b3a6b8788ebcb420d69449199cbdf323888d27e"
 dependencies = [
  "kurbo",
  "serde",
@@ -14408,7 +14491,7 @@ dependencies = [
 [[package]]
 name = "vectorcraft-color"
 version = "0.18.0"
-source = "git+https://github.com/storytold/vectorcraft.git?rev=6b3a6b8788ebcb420d69449199cbdf323888d27e#6b3a6b8788ebcb420d69449199cbdf323888d27e"
+source = "git+https://github.com/steve12345585/SnipeVector.git?rev=6b3a6b8788ebcb420d69449199cbdf323888d27e#6b3a6b8788ebcb420d69449199cbdf323888d27e"
 dependencies = [
  "kurbo",
  "moxcms",
@@ -14420,7 +14503,7 @@ dependencies = [
 [[package]]
 name = "vectorcraft-doc"
 version = "0.18.0"
-source = "git+https://github.com/storytold/vectorcraft.git?rev=6b3a6b8788ebcb420d69449199cbdf323888d27e#6b3a6b8788ebcb420d69449199cbdf323888d27e"
+source = "git+https://github.com/steve12345585/SnipeVector.git?rev=6b3a6b8788ebcb420d69449199cbdf323888d27e#6b3a6b8788ebcb420d69449199cbdf323888d27e"
 dependencies = [
  "chrono",
  "hayro-ccitt",
@@ -14438,7 +14521,7 @@ dependencies = [
 [[package]]
 name = "vectorcraft-effects"
 version = "0.18.0"
-source = "git+https://github.com/storytold/vectorcraft.git?rev=6b3a6b8788ebcb420d69449199cbdf323888d27e#6b3a6b8788ebcb420d69449199cbdf323888d27e"
+source = "git+https://github.com/steve12345585/SnipeVector.git?rev=6b3a6b8788ebcb420d69449199cbdf323888d27e#6b3a6b8788ebcb420d69449199cbdf323888d27e"
 dependencies = [
  "image",
  "kurbo",
@@ -14454,7 +14537,7 @@ dependencies = [
 [[package]]
 name = "vectorcraft-eps"
 version = "0.18.0"
-source = "git+https://github.com/storytold/vectorcraft.git?rev=6b3a6b8788ebcb420d69449199cbdf323888d27e#6b3a6b8788ebcb420d69449199cbdf323888d27e"
+source = "git+https://github.com/steve12345585/SnipeVector.git?rev=6b3a6b8788ebcb420d69449199cbdf323888d27e#6b3a6b8788ebcb420d69449199cbdf323888d27e"
 dependencies = [
  "flate2",
  "hayro-ccitt",
@@ -14477,7 +14560,7 @@ dependencies = [
 [[package]]
 name = "vectorcraft-geom"
 version = "0.18.0"
-source = "git+https://github.com/storytold/vectorcraft.git?rev=6b3a6b8788ebcb420d69449199cbdf323888d27e#6b3a6b8788ebcb420d69449199cbdf323888d27e"
+source = "git+https://github.com/steve12345585/SnipeVector.git?rev=6b3a6b8788ebcb420d69449199cbdf323888d27e#6b3a6b8788ebcb420d69449199cbdf323888d27e"
 dependencies = [
  "kurbo",
  "serde",
@@ -14487,7 +14570,7 @@ dependencies = [
 [[package]]
 name = "vectorcraft-metafile"
 version = "0.18.0"
-source = "git+https://github.com/storytold/vectorcraft.git?rev=6b3a6b8788ebcb420d69449199cbdf323888d27e#6b3a6b8788ebcb420d69449199cbdf323888d27e"
+source = "git+https://github.com/steve12345585/SnipeVector.git?rev=6b3a6b8788ebcb420d69449199cbdf323888d27e#6b3a6b8788ebcb420d69449199cbdf323888d27e"
 dependencies = [
  "image",
  "kurbo",
@@ -14502,7 +14585,7 @@ dependencies = [
 [[package]]
 name = "vectorcraft-pathops"
 version = "0.18.0"
-source = "git+https://github.com/storytold/vectorcraft.git?rev=6b3a6b8788ebcb420d69449199cbdf323888d27e#6b3a6b8788ebcb420d69449199cbdf323888d27e"
+source = "git+https://github.com/steve12345585/SnipeVector.git?rev=6b3a6b8788ebcb420d69449199cbdf323888d27e#6b3a6b8788ebcb420d69449199cbdf323888d27e"
 dependencies = [
  "kurbo",
  "linesweeper",
@@ -14513,7 +14596,7 @@ dependencies = [
 [[package]]
 name = "vectorcraft-pdf"
 version = "0.18.0"
-source = "git+https://github.com/storytold/vectorcraft.git?rev=6b3a6b8788ebcb420d69449199cbdf323888d27e#6b3a6b8788ebcb420d69449199cbdf323888d27e"
+source = "git+https://github.com/steve12345585/SnipeVector.git?rev=6b3a6b8788ebcb420d69449199cbdf323888d27e#6b3a6b8788ebcb420d69449199cbdf323888d27e"
 dependencies = [
  "aes 0.8.4",
  "chrono",
@@ -14543,7 +14626,7 @@ dependencies = [
 [[package]]
 name = "vectorcraft-plugins"
 version = "0.18.0"
-source = "git+https://github.com/storytold/vectorcraft.git?rev=6b3a6b8788ebcb420d69449199cbdf323888d27e#6b3a6b8788ebcb420d69449199cbdf323888d27e"
+source = "git+https://github.com/steve12345585/SnipeVector.git?rev=6b3a6b8788ebcb420d69449199cbdf323888d27e#6b3a6b8788ebcb420d69449199cbdf323888d27e"
 dependencies = [
  "serde",
  "serde_json",
@@ -14557,7 +14640,7 @@ dependencies = [
 [[package]]
 name = "vectorcraft-render"
 version = "0.18.0"
-source = "git+https://github.com/storytold/vectorcraft.git?rev=6b3a6b8788ebcb420d69449199cbdf323888d27e#6b3a6b8788ebcb420d69449199cbdf323888d27e"
+source = "git+https://github.com/steve12345585/SnipeVector.git?rev=6b3a6b8788ebcb420d69449199cbdf323888d27e#6b3a6b8788ebcb420d69449199cbdf323888d27e"
 dependencies = [
  "flate2",
  "gif",
@@ -14580,7 +14663,7 @@ dependencies = [
 [[package]]
 name = "vectorcraft-text"
 version = "0.18.0"
-source = "git+https://github.com/storytold/vectorcraft.git?rev=6b3a6b8788ebcb420d69449199cbdf323888d27e#6b3a6b8788ebcb420d69449199cbdf323888d27e"
+source = "git+https://github.com/steve12345585/SnipeVector.git?rev=6b3a6b8788ebcb420d69449199cbdf323888d27e#6b3a6b8788ebcb420d69449199cbdf323888d27e"
 dependencies = [
  "harfrust 0.13.3",
  "icu_segmenter",
@@ -14601,7 +14684,7 @@ dependencies = [
 [[package]]
 name = "vectorcraft-three-d"
 version = "0.18.0"
-source = "git+https://github.com/storytold/vectorcraft.git?rev=6b3a6b8788ebcb420d69449199cbdf323888d27e#6b3a6b8788ebcb420d69449199cbdf323888d27e"
+source = "git+https://github.com/steve12345585/SnipeVector.git?rev=6b3a6b8788ebcb420d69449199cbdf323888d27e#6b3a6b8788ebcb420d69449199cbdf323888d27e"
 dependencies = [
  "vectorcraft-geom",
  "vectorcraft-pathops",
@@ -15543,7 +15626,7 @@ checksum = "589f6da84c646204747d1270a2a5661ea66ed1cced2631d546fdfb155959f9ec"
 [[package]]
 name = "winit"
 version = "0.30.13"
-source = "git+https://github.com/storytold/winit.git?rev=b760984a9ed185e0ad3458b5f958f03a05a4cc61#b760984a9ed185e0ad3458b5f958f03a05a4cc61"
+source = "git+https://github.com/steve12345585/snipe-winit?rev=943b5d1224d21f56b79c960eaa189fc5a0240790#943b5d1224d21f56b79c960eaa189fc5a0240790"
 dependencies = [
  "ahash",
  "android-activity",
@@ -15596,22 +15679,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "23b97319f7b8343df12cc98938e5c3eb436064524c8d2b4e30a1d3a36eecdf81"
 dependencies = [
  "memchr",
-]
-
-[[package]]
-name = "winprint"
-version = "0.2.1"
-source = "git+https://github.com/storytold/winprint.rs?rev=e157fbd3e89989cc3deb4db63dd3f527c76673bb#e157fbd3e89989cc3deb4db63dd3f527c76673bb"
-dependencies = [
- "fmt-derive",
- "scopeguard",
- "strum 0.28.0",
- "thiserror 2.0.21",
- "windows",
- "windows-core",
- "windows-implement",
- "windows-numerics",
- "xml",
 ]
 
 [[package]]
